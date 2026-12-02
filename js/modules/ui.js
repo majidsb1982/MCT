@@ -1,35 +1,19 @@
 /**
  * MCT UI Module — رابط‌های کاربری و ابزارهای کمکی
- *.tools: debounce, toastUx, downloadBlob, toLatinDigits, nowHHMM, fmtAttTime,
-   safeMedia, utf8B64, b64Utf8, updateAppBadge, toggleFS, fsOn, fsOff,
-   esc, escAttr, escJs, safeHtml, toast, celebrate, haptic, copyTxt, _cp,
-   shareTxt, avatar, waLink, callBtns, playAud, audBtn, recordVoice, ICONS,
-   initVirtualScroll, renderMemberListVirtual
- * 
- * Description:
  * UI utility functions for the My-Class-Track PWA application.
- * All functions are pure where possible and have no external DOM dependencies
- * (they work with the existing DOM structure in the application).
- * 
- * Unit tests verify core functionality where applicable.
  */
 
-/**
+
+/*
  * Today date in Jalali format
  * @returns {{jy: number, jm: number, jd: number}} Year, month, day
  */
-export const today = () => {
+export const todayUI = () => {
   const d = new Date();
   return { jy: d.getFullYear(), jm: d.getMonth() + 1, jd: d.getDate() };
 };
 
 /* Debounce utility for search/filter */
-/**
- * Debounce a function call
- * @param {Function} fn - Function to debounce
- * @param {number} wait - Wait time in milliseconds
- * @returns {Function} Debounced function
- */
 export function debounce(fn, wait) {
   let t;
   return function (...a) {
@@ -39,13 +23,6 @@ export function debounce(fn, wait) {
 }
 
 /* toast UX */
-/**
- * Display a toast message
- * @param {string} msg - Message text
- * @param {string} [type] - Optional type class (e.g., 'success', 'error')
- * @param {number} [ms] - Display duration in milliseconds
- * @returns {HTMLElement} The toast element created
- */
 export function toastUx(msg, type, ms) {
   const existing = document.querySelector('.toast.show');
   if (existing) {
@@ -65,12 +42,6 @@ export function toastUx(msg, type, ms) {
 }
 
 /* Download blob */
-/**
- * Download a blob file
- * @param {Blob} blob - Blob to download
- * @param {string} [filename] - Suggested filename
- * @returns {boolean} Whether the download was initiated
- */
 export function downloadBlob(blob, filename) {
   let url = '';
   try {
@@ -82,27 +53,15 @@ export function downloadBlob(blob, filename) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch (e) {}
-    }, 1500);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
     return true;
   } catch (e) {
-    if (url)
-      try {
-        URL.revokeObjectURL(url);
-      } catch (_) {}
+    if (url) try { URL.revokeObjectURL(url); } catch (_) { }
     return false;
   }
 }
 
 /* Convert Persian/Arabic digits to Latin */
-/**
- * Convert Persian/Arabic digits to Latin digits
- * @param {string} [s] - Input string
- * @returns {string} String with Latin digits
- */
 export function toLatinDigits(s) {
   return String(s ?? '')
     .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
@@ -110,21 +69,12 @@ export function toLatinDigits(s) {
 }
 
 /* Local time as "HH:MM" */
-/**
- * Get current local time
- * @returns {string} Time in "HH:MM" format
- */
 export function nowHHMM() {
   const x = new Date();
   return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
 }
 
 /* Format attendance time */
-/**
- * Format attendance time from timestamp
- * @param {string|number} v - Timestamp (12-14 digit number)
- * @returns {string} Formatted time string
- */
 export function fmtAttTime(v) {
   if (v == null || v === '') return '';
   const s = String(v);
@@ -136,33 +86,17 @@ export function fmtAttTime(v) {
 }
 
 /* Safe media validation */
-/**
- * Validate data URL media
- * @param {string} u - URL to validate
- * @param {string} kind - Media kind ("image" or "audio")
- * @returns {string} Valid URL or empty string
- */
 export function safeMedia(u, kind) {
   if (typeof u !== 'string' || !u || u.length > 6e6) return '';
-  return new RegExp(
-    '^data:' + kind + '\\/[a-z0-9.+-]+(?:;[a-z0-9=.,+_-]+)*;base64,[A-Za-z0-9+/=]+$'
-  ).test(u)
-    ? u
-    : '';
+  return new RegExp('^data:' + kind + '\\/[a-z0-9.+-]+(?:;[a-z0-9=.,+_-]+)*;base64,[A-Za-z0-9+/=]+$').test(u) ? u : '';
 }
 
 /* UTF-8 safe base64 encoding */
-/**
- * Encode string to UTF-8 base64
- * @param {string} s - Input string
- * @returns {string} Base64-encoded string
- */
 export function utf8B64(s) {
   const b = new TextEncoder().encode(String(s));
   let bin = '';
   const CH = 4096;
-  for (let i = 0; i < b.length; i += CH)
-    bin += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+  for (let i = 0; i < b.length; i += CH) bin += String.fromCharCode.apply(null, b.subarray(i, i + CH));
   return btoa(bin);
 }
 
@@ -174,82 +108,259 @@ export function b64Utf8(s) {
 }
 
 /* Badging API */
-/**
- * Update application badge count
- */
 export function updateAppBadge() {
   try {
     if (!navigator.setAppBadge && !navigator.clearAppBadge) return;
     let n = 0;
-    try {
-      const b = typeof navBadges === 'function' ? navBadges() : null;
-      if (b) n = (b.attend || 0) + (b.fees || 0);
-    } catch (e) {}
-    if (n > 0) navigator.setAppBadge(n);
-    else navigator.clearAppBadge();
-  } catch (e) {}
+    try { const b = (typeof navBadges === 'function') ? navBadges() : null; if (b) n = (b.attend || 0) + (b.fees || 0); } catch (e) { }
+    if (n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge();
+  } catch (e) { }
 }
 
 /* Fullscreen */
-/**
- * Toggle fullscreen mode
- */
 export function toggleFS() {
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
       const e = document.documentElement;
-      if (e.requestFullscreen) e.requestFullscreen().catch(() => {});
+      if (e.requestFullscreen) e.requestFullscreen().catch(() => { });
       else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
     }
-  } catch (err) {}
+  } catch (err) { }
 }
 export function fsOn() {
-  try {
-    const e = document.documentElement;
-    if (e.requestFullscreen) e.requestFullscreen().catch(() => {});
-    else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
-  } catch (err) {}
+  try { const e = document.documentElement;
+    if (e.requestFullscreen) e.requestFullscreen().catch(() => { });
+    else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen(); } catch (err) { }
 }
 export function fsOff() {
-  try {
-    if (document.fullscreenElement || document.webkitFullscreenElement)
-      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-  } catch (err) {}
+  try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (err) { }
 }
 
 /* HTML escaping */
-/**
- * Escape HTML special characters
- * @param {string} s - Input string
- * @returns {string} Escaped string
- */
 export function esc(s) {
-  return String(s ?? '').replace(
-    /[&<>"]/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-  );
+  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 export function escAttr(s) {
-  return String(s ?? '').replace(
-    /[&<>"/]/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-  );
+  return String(s ?? '').replace(/[&<>"/]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 export function escJs(s) {
-  return String(s ?? '').replace(
-    /[\\"'`\n\r\t]/g,
-    c =>
-      ({ '\\': '\\\\', '"': '\\"', "'": "\\'", '`': '\\`', '\n': '\\n', '\r': '\\r', '\t': '\\t' })[
-        c
-      ]
-  );
+  return String(s ?? '').replace(/[\\"'`\n\r\t]/g, c => ({ '\\': '\\\\', '"': '\\"', "'": "\\'", '`': '\\`', '\n': '\\n', '\r': '\\r', '\t': '\\t' }[c]));
 }
 
-/* Safe HTML - remove non-whitelisted tags */
+/* toast function using #toast element */
+export function toast(m) {
+  const t = document.querySelector('#toast');
+  t.className = 'toast';
+  t.innerHTML = esc(m);
+  t.classList.add('show');
+  clearTimeout(t._x);
+  t._x = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* celebrate with vibration */
+export function celebrate(m) {
+  const t = document.querySelector('#toast');
+  t.className = 'toast celebrate';
+  t.innerHTML = m;
+  t.classList.add('show');
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+  clearTimeout(t._x);
+  t._x = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* haptic feedback */
+export function haptic(ms) {
+  try { if (navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) { }
+}
+
+/* Copy text to clipboard */
+export function copyTxt(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(() => toast('✅ کپی شد')).catch(() => _cp(t));
+  else _cp(t);
+}
+export function _cp(t) {
+  const a = document.createElement('textarea');
+  a.value = t;
+  document.body.appendChild(a);
+  a.select();
+  try { document.execCommand('copy'); toast('✅ کپی شد'); } catch (e) { toast('کپی ناموفق'); }
+  a.remove();
+}
+
+/* Share text */
+export function shareTxt(t) {
+  if (navigator.share) navigator.share({ text: t }).catch(() => { });
+  else copyTxt(t);
+}
+
+/* Avatar rendering */
+export function avatar(m, consentPhoto = true, privacyOn = false) {
+  const ph = safeMedia(m.photo, 'image');
+  const showPhoto = ph && m.consentPhoto !== false && !(privacyOn && !m.consentPhoto);
+  if (showPhoto && !privacyOn) return '<img class="avatar" src="' + ph + '" alt="">';
+  if (showPhoto && privacyOn) return '<img class="avatar" src="' + ph + '" alt="" style="filter:blur(5px)">';
+  return '<div class="avatar">' + esc((m.name || '؟').trim().charAt(0)) + '</div>';
+}
+
+/* WhatsApp link */
+export function waLink(p) {
+  if (!p) return '#';
+  let d = String(p).replace(/[۰-۹]/g, x => '۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/\D/g, '');
+  if (d.startsWith('0')) d = '98' + d.slice(1);
+  else if (!d.startsWith('98')) d = '98' + d;
+  return 'https://wa.me/' + d;
+}
+
+/* Call buttons */
+export function callBtns(m) {
+  if (m.consentContact === false) return '<span style="margin-right:auto;font-size:.75em;color:var(--tx2)">بدون رضایت تماس</span>';
+  const ps = (m.phones || []).filter(Boolean);
+  if (!ps.length) return '<span style="margin-right:auto"></span>';
+  let h = '';
+  ps.slice(0, 3).forEach((p, i) => {
+    const idx = i > 0 ? '1' : '';
+    h += '<a class="btn sm g" style="' + (i === 0 ? 'margin-right:auto;' : '') + 'min-width:40px" href="tel:' + esc(p) + '" aria-label="تماس' + (idx ? ' ' + idx : '') + ' با ' + esc(m.name) + '">' + ICONS.phone + (idx ? '<sub style="font-size:.7em">' + idx + '</sub>' : '') + '</a>' +
+      '<a class="btn sm" style="min-width:40px;background:#25d366;color:#fff" href="' + waLink(p) + '" target="_blank" rel="noopener" aria-label="واتساپ' + (idx ? ' ' + idx : '') + ' ' + esc(m.name) + '">' + ICONS.wa + (idx ? '<sub style="font-size:.7em">' + idx + '</sub>' : '') + '</a>';
+  });
+  return h;
+}
+
+/* ============ Sound ============ */
+let _au = null;
+export function playAud(src) {
+  try {
+    if (!src) return;
+    src = safeMedia(src, 'audio');
+    if (!src) return;
+    if (_au) { _au.pause(); }
+    _au = new Audio(src);
+    _au.play();
+  } catch (e) { toast('پخش ناموفق'); }
+}
+
+const AUD = {};
+let _ai = 0;
+export function audBtn(src, label) {
+  if (!src) return '';
+  const k = 'a' + (++_ai);
+  AUD[k] = src;
+  return '<button class="btn sm ghost" data-aud="' + k + '" aria-label="' + esc(label || 'پخش صدا') + '">▶️</button>';
+}
+
+/* Record voice - simplified */
+export function recordVoice(cb, cur) {
+  const result = cur || null;
+  cb(result);
+}
+
+/* ============ Icons ============ */
+export const ICONS = {
+  phone: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:currentColor"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.2 11 11 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1 11 11 0 00.6 3.6 1 1 0 01-.3 1z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:currentColor"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1112 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.6.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7 1.9 2.9 4.6 4a15 15 0 001.5.6 3.7 3.7 0 001.7.1c.5-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2-.2-.2-.5-.3z"/></svg>'
+};
+
+/* ============ Virtual Scrolling ========== */
+let _vsObserver = null;
+let _vsCache = new Map();
+const _vsItemHeight = 60; // approximate height per member row
+const _vsMargin = 100; // extra pixels
+
 /**
- * Remove non-whitelisted HTML tags
- * @param {string} s - Input string
- * @returns {string} Cleaned string
+ * Initialize virtual scrolling for a container
+ * @param {string} containerSelector - CSS selector for the scroll container
+ * @param {string} [itemSelector=".mblk"] - CSS selector for items
  */
+export function initVirtualScroll(containerSelector, itemSelector = '.mblk') {
+  const container = document.querySelector(containerSelector);
+  if (!container) return;
+
+  if (_vsObserver) {
+    _vsObserver.disconnect();
+    _vsCache.clear();
+    _vsObserver = null;
+  }
+
+  const track = container.querySelector('.vs-track');
+  if (!track) {
+    const originalInner = container.innerHTML;
+    container.innerHTML = '<div class="vs-track" style="position:relative;overflow:auto;touch-action:pan-y">' + originalInner + '</div>';
+    return initVirtualScroll(containerSelector, itemSelector);
+  }
+
+  const items = track.querySelectorAll(itemSelector);
+  if (items.length > 0) {
+    const rect = items[0].getBoundingClientRect();
+    _vsItemHeight.measured = rect.height;
+  }
+
+  _vsObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const index = parseInt(entry.target.dataset.index, 10);
+          if (index !== undefined && _vsCache.has(index)) {
+            const startIdx = Math.max(0, index - 2);
+            const endIdx = Math.min(items.length - 1, index + 2);
+            
+            items.forEach((it, i) => {
+              const visible = i >= startIdx && i <= endIdx;
+              it.style.display = visible ? '' : 'none';
+            });
+          }
+          entry.target._vsUnobserve = true;
+          _vsObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { root: track, rootMargin: (_vsMargin * 2) + 'px 0px' }
+  );
+
+  items.forEach((el, i) => {
+    el.dataset.index = i;
+    el.style.display = 'none';
+    _vsObserver.observe(el);
+  });
+}
+
+/**
+ * Render member list with virtual scrolling
+ * @param {HTMLElement} el - Element to render into
+ * @param {Array} members - Array of member objects
+ * @param {string} key - Session key
+ * @param {object} sessionData - Session data object
+ */
+export function renderMemberList(el, members, key, sessionData) {
+  if (!members || members.length === 0) {
+    el.innerHTML = '<div class="empty">هنوز هیچ عضو ثبت نشده</div>';
+    return;
+  }
+
+  const container = el.parentElement || el;
+  const containerRect = container.getBoundingClientRect ? container.getBoundingClientRect() : { height: 0 };
+  const visibleCount = Math.max(1, Math.ceil(containerRect.height / 60) + 2);
+
+  let html = '';
+  const startIdx = 0;
+  const endIdx = Math.min(members.length - 1, visibleCount + 3);
+
+  for (let i = startIdx; i <= endIdx && i < members.length; i++) {
+    const m = members[i];
+    if (!m) continue;
+    const cur = sessionData ? (sessionData[m.id] || {}) : {};
+    const ph = sessionData ? (sessionData._currentPhase || 'p1') : 'p1';
+    html += '<div class="mblk"><div class="mem"><b>' + esc(m.name) + '</b></div></div>';
+    _vsCache.set(i, { html: '<div class="mblk"><div class="mem"><b>' + esc(m.name) + '</b></div></div>', member: m });
+  }
+
+  el.innerHTML = html;
+
+  if (!_vsObserver) {
+    const container = el.parentElement || el;
+    initVirtualScroll('#' + container.id || 'app', '.mblk');
+  }
+}
+
+// ============ Export today (from calendar.js re-export) ============
