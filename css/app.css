@@ -1272,6 +1272,32 @@ body.dark .mem{border-color:#263a5c}
   .st-btn.hint1{box-shadow:none}
 }
 
+/* ============ Modern UX: Skeleton Loading States ============ */
+.skeleton-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.skeleton-avatar{width:38px;height:38px;border-radius:12px;background:var(--sf2);flex-shrink:0}
+.skeleton-text{height:1em;background:linear-gradient(90deg,var(--sf2) 25%,var(--ln) 50%,var(--sf2) 75%);background-size:200% 100%;animation:skel 1.4s infinite;border-radius:4px}
+.skeleton-list .skeleton-row:last-child{border-bottom:none}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* Skip to content link for accessibility */
+.skip-link{position:absolute;top:-40px;left:0;background:var(--p);color:#fff;padding:8px 16px;border-radius:4px;z-index:10000;transition:top .2s}
+.skip-link:focus{top:10px}
+/* Network status indicator */
+.network-status{position:fixed;top:0;left:0;right:0;z-index:160;padding:4px 12px;text-align:center;font-size:.8em;font-weight:700;display:none;color:#fff}
+.network-status.online{background:#10b981;display:block}
+.network-status.offline{background:#ef4444;display:block}
+.network-status.pending{background:#f59e0b;display:block}
+/* Kbd hint styling */
+.kbd-hint{opacity:.8;transition:opacity .2s}
+.kbd-hint:hover{opacity:1}
+/* Swipe action hint */
+.swipe-hint{font-size:.7em;color:var(--tx2);opacity:.6;text-align:center;margin:4px 0}
+/* Enhanced focus visible */
+*:focus-visible{outline:3px solid color-mix(in srgb,var(--p2) 72%,white 28%)!important;outline-offset:2px!important}
+/* Loading overlay */
+.loading-overlay{position:fixed;inset:0;background:rgba(15,23,42,.3);z-index:200;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--tx)}
+.loading-spinner{width:40px;height:40px;border:3px solid var(--ln);border-top-color:var(--p);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 /* ============ v129: بازبینی کامل — گروه‌بندی وظایف به‌تفکیک مسئول ============ */
 .task-person{display:flex;align-items:center;gap:8px;padding:9px 0 5px;margin-top:6px;border-bottom:1px dashed var(--ln)}
 .task-person:first-child{margin-top:0}

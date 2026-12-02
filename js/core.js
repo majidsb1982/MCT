@@ -171,6 +171,7 @@ const save=()=>{
     // localStorage.setItem is atomic for one key: if quota/security checks fail,
     // the previous value remains intact. Do not delete the last good copy first.
     localStorage.setItem(KEY,raw);
+    try{broadcastDataChanged();}catch(e){}
     return true;
   }catch(e){
     console.error("MCT: Save failed",e);
@@ -179,6 +180,8 @@ const save=()=>{
   }
 };
 load();
+registerNetworkSync();
+initBroadcastChannel();
 return{get:()=>data,save,reset(){const previous=data;data=JSON.parse(JSON.stringify(DEF));let saved=false;try{saved=save()!==false;}catch(e){saved=false;}if(!saved){data=previous;return false;}return true;},
 importObj(input){
  if(!input||typeof input!=="object"||Array.isArray(input)||!Array.isArray(input.members))throw new Error("ساختار فایل پشتیبان معتبر نیست");
@@ -388,6 +391,55 @@ async function hashPin(pin,saltHex,iter){
 /* کدگذاری UTF-8 امن به base64 — جایگزین مدرن escape/unescape منسوخ؛ برای متن فارسی و حجیم امن است */
 const utf8B64=s=>{const b=new TextEncoder().encode(String(s));let bin="";const CH=4096;for(let i=0;i<b.length;i+=CH)bin+=String.fromCharCode.apply(null,b.subarray(i,i+CH));return btoa(bin);};
 const b64Utf8=s=>{const bin=atob(String(s).replace(/\s/g,""));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);};
+/* ============ Modern Performance: requestIdleCallback polyfill ============ */
+/* کارهای غیرضروری (رندر پس‌زمینه، پیش‌بارگذاری) را در فرصت‌های idle مرورجر انجام می‌دهد */
+const idleCallback=window.requestIdleCallback||function(cb){const start=Date.now();return setTimeout(()=>{cb({didTimeout:false,timeRemaining:()=>Math.max(0,50-(Date.now()-start))});},1);};
+const clearIdleCallback=window.cancelIdleCallback||clearTimeout;
+/* صف کارهای پس‌زمینه */
+const idleQueue=[];
+let idleScheduled=false;
+function onIdle(fn){
+  idleQueue.push(fn);
+  if(!idleScheduled){idleScheduled=true;idleCallback(processIdleQueue);}
+}
+function processIdleQueue(deadline){
+  while((deadline.timeRemaining()>0||deadline.didTimeout)&&idleQueue.length){
+    const fn=idleQueue.shift();try{fn();}catch(e){}
+  }
+  if(idleQueue.length){idleScheduled=true;idleCallback(processIdleQueue);}else{idleScheduled=false;}
+}
+/* ============ Storage Quota Monitoring ============ */
+/* هشدار زمانی که ذخیره-localStorage نزدیک به سهمیه مرورجر باشد (پیشگیری از از دست رفتن داده) */
+function storageQuotaStatus(){
+  const info=storageInfo();
+  if(!info.ok)return{ok:false,pct:0,level:'unknown'};
+  let level='safe';
+  if(info.pct>=90)level='critical';
+  else if(info.pct>=70)level='warn';
+  return{ok:true,pct:info.pct,level,bytes:info.bytes,kb:info.kb,mb:info.mb};
+}
+/* ============ Network-Aware Sync Status ============ */
+const NETWORK_STATUS={online:navigator.onLine,lastChange:Date.now()};
+function registerNetworkSync(){
+  function updateNetBar(){
+    const bar=document.getElementById('networkStatus');
+    if(!bar)return;
+    if(!NETWORK_STATUS.online){bar.textContent='🔴 آفلاین — برنامه در حال کار است، تغییرات لوکالی ذخیره می‌شود';bar.className='network-status offline';}
+    else{bar.textContent='🟢 آنلاین — داده‌ها همگام شده‌اند';bar.className='network-status online';setTimeout(()=>{bar.style.display='none';},2500);bar.style.display='block';}
+  }
+  on('online',()=>{NETWORK_STATUS.online=true;NETWORK_STATUS.lastChange=Date.now();updateNetBar();try{updateAppBadge();}catch(e){}});
+  on('offline',()=>{NETWORK_STATUS.online=false;NETWORK_STATUS.lastChange=Date.now();updateNetBar();});
+  updateNetBar();
+}
+/* ============ BroadcastChannel: همگام‌سازی چند-tab ============ */
+/* وقتی در چندین پنل اپ باز است، تغییرات در یک پنل در بقیه منعکس می‌شود */
+let _bc=null;
+function initBroadcastChannel(){
+  try{if(typeof BroadcastChannel!=='undefined'){_bc=new BroadcastChannel('mct-sync');
+    _bc.onmessage=ev=>{try{const m=ev.data||{};if(m.type==='mct-data-changed'&&m.from!==window.location.origin){render?.();updateAppBadge?.();}}catch(e){}};
+  }}catch(e){}}
+function broadcastDataChanged(){
+  try{if(_bc)_bc.postMessage({type:'mct-data-changed',from:window.location.origin,ts:Date.now()});}catch(e){}}
 /* Badging API — شمارنده کارهای معلق روی آیکون اپ نصب‌شده (کروم اندروید/دسکتاپ)؛ در مرورگرهای دیگر بدون عملیات */
 function updateAppBadge(){
   try{

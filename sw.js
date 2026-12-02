@@ -1,5 +1,5 @@
-const C="mct-v130";
-const A=["./","./index.html","./css/fonts.css?v=130","./fonts/Vazirmatn-var.woff2","./css/app.css?v=130","./js/vendor/qrcode.js?v=130","./js/core.js?v=130","./js/pages.js?v=130","./js/features.js?v=130","./js/app.js?v=130","./manifest.webmanifest","./icon.svg","./icon-192.svg","./icon-512.svg","./icons/maskable-512.png"];
+const C="mct-v131";
+const A=["./","./index.html","./css/fonts.css?v=131","./fonts/Vazirmatn-var.woff2","./css/app.css?v=131","./js/vendor/qrcode.js?v=131","./js/core.js?v=131","./js/pages.js?v=131","./js/features.js?v=131","./js/app.js?v=131","./manifest.webmanifest","./icon.svg","./icon-192.svg","./icon-512.svg","./icons/maskable-512.png"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(C).then(cache=>cache.addAll(A)).then(()=>self.skipWaiting()));
 });
@@ -16,18 +16,20 @@ self.addEventListener("fetch",event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(C);
     const cached=await cache.match(request);
-    if(cached)return cached;
-    try{
-      const response=await fetch(request);
+    /* Stale-While-Revalidate: نسخه کش‌شده را بلافاصله بازگردانی، در پس‌زمینه تازه‌سازی کنید */
+    const networkFetch=fetch(request).then(async(response)=>{
       if(response&&response.ok&&response.type==="basic"){
         try{await cache.put(request,response.clone());}catch(e){}
       }
       return response;
-    }catch(error){
-      if(request.mode==="navigate")return (await cache.match("./index.html"))||Response.error();
-      return Response.error();
-    }
-  })());
+    }).catch(()=>null);
+    if(cached)return cached;
+    return await networkFetch||(request.mode==="navigate"?(await cache.match("./index.html")):Response.error());
+  }));
+});
+/* Background Sync — وقتی再 به اتصال برسید، تغییرات pending را broadcast کنید */
+self.addEventListener("sync",event=>{
+  if(event.tag==="mct-sync"){event.waitUntil(clients.matchAll().then(cls=>cls.forEach(c=>c.postMessage({type:"mct-sync-restored"}))));}
 });
 /* ============ PWA 2026: اعلان و یادآوری کلاس از مسیر Service Worker ============ */
 /* پیام‌ها از صفحه: اسنپ‌شات یادآوری (برای periodicSync وقتی اپ بسته است) و درخواست اعلان فوری */

@@ -9,7 +9,25 @@
  */
 const Pages={};let route="home";
 function saveStoreSafe(){try{return Store.save()!==false;}catch(e){return false;}}
-const UI={callOnly:false,doneTab:false,filter:"",repFull:false,feeTab:0};
+const UI={callOnly:false,doneTab:false,filter:"",repFull:false,feeTab:0,loading:false};
+
+/* ============ UX Enhancements: Skeleton & Empty States ============ */
+/* لودر beschreibt برای ایجاد احساس سرعت در بارگذاری لیست‌ها */
+function skeletonHTML(count=5){
+  let h='';
+  for(let i=0;i<count;i++){
+    h+='<div class="mem skeleton-row" style="animation:skel 1.4s infinite"><div class="avatar skeleton-avatar"></div><div class="mem-main"><div class="mem-name skeleton-text" style="width:60%"></div><div class="mem-meta skeleton-text" style="width:40%;margin-top:4px"></div></div><div class="mem-actions skeleton-text" style="width:30%"></div></div>';
+  }
+  return '<div class="card skeleton-list">'+h+'</div>';
+}
+function emptyStateWithAction(msg,actionLabel,actionFn,icon='✓'){
+  const fnName=actionFn||'go';
+  return'<div class="card empty-state-card"><div class="empty-state-mark" aria-hidden="true">'+icon+'</div><h3>هنوز موردی برای نمایش نیست</h3><p>'+esc(msg)+'</p><button type="button" class="btn p" onclick="'+fnName+'(\'members\')">'+esc(actionLabel||'+ رفتن به اعضا')+'</button></div>';
+}
+/* نشان میانبرهای صفحه‌کلید در نوار پایین */
+function keyboardShortcutsHint(){
+  return'<div class="kbd-hint noprint" style="font-size:.7em;color:var(--tx2);padding:4px 8px;background:var(--sf2);border-radius:6px;display:inline-block;margin-top:6px"><span class="kbd">Ctrl+K</span> دستورات · <span class="kbd">H A F M W T S O R</span> ناوبری · <span class="kbd">Esc</span> بستن</div>';
+}
 function resetUI(){UI.callOnly=false;UI.doneTab=false;UI.filter="";UI.feeTab=0;window._hwA=null;
 /* تایمر شمارش معکوس خانه باید با تغییر مسیر متوقف شود تا در پس‌زمینه اجرا نماند */
 if(window._cdTimer){clearInterval(window._cdTimer);window._cdTimer=null;}}
@@ -217,6 +235,7 @@ h+='<div class="stat-grid"><div class="stat-card primary"><span class="stat-valu
     h+='<button type="button" class="home-shortcut home-shortcut-'+t[2]+'" onclick="'+(t[0]==="calendar"?"openCalendarSettings()":"go(\'"+t[0]+"\')")+'">'+badge+'<span class="home-shortcut-icon" aria-hidden="true">'+icons[t[2]]+'</span><b>'+t[1]+'</b><small>'+t[4]+'</small></button>';
   });
   h+='</div><button type="button" class="home-reminder" aria-label="یادآور درمانگر" onclick="showDoorChecklist()"><span class="home-reminder-icon">◷</span><span><b>یادآوری‌ها</b><small>یادآوری ورود، تماس و پیگیری جلسه</small></span><span class="home-reminder-arrow">‹</span></button>';
+  h+=keyboardShortcutsHint();
   el.innerHTML=h;
   window._cdTimer&&clearInterval(window._cdTimer);
   if(nc)window._cdTimer=setInterval(()=>{if(route==="home")Pages.home(el);},60000);
