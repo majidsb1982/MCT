@@ -572,7 +572,16 @@ const prev=d.tasks;d.tasks=kept;
 if(!saveStoreSafe()){d.tasks=prev;render();toast("⚠️ ذخیره نشد؛ لیست قبلی حفظ شد");return;}
 render();toast("🧹 وظایف انجام‌شده پاک شد");}
 function pendingTasksCount(){try{const d=Store.get();return (d.tasks||[]).filter(t=>!t.done).length;}catch(e){return 0;}}
-window.addTask=addTask;window.delTask=delTask;window.toggleTaskDone=toggleTaskDone;window.setTaskAssignee=setTaskAssignee;window.autoSplitSessionTasks=autoSplitSessionTasks;window.clearDoneTasks=clearDoneTasks;window.pendingTasksCount=pendingTasksCount;
+function pendingHomeworkCount(){
+  try{
+    const d=Store.get();
+    const key=typeof sessionSel==="function"?(sessionSel()||(typeof curKey==="function"?curKey():null)):(typeof curKey==="function"?curKey():null);
+    const list=Array.isArray(d.homework)?d.homework:[];
+    if(key)return list.filter(h=>h&&h.key===key).length;
+    return list.length;
+  }catch(e){return 0;}
+}
+window.addTask=addTask;window.delTask=delTask;window.toggleTaskDone=toggleTaskDone;window.setTaskAssignee=setTaskAssignee;window.autoSplitSessionTasks=autoSplitSessionTasks;window.clearDoneTasks=clearDoneTasks;window.pendingTasksCount=pendingTasksCount;window.pendingHomeworkCount=pendingHomeworkCount;
 
 /* ---- اعضا ---- */
 Pages.members=function(el){
@@ -821,7 +830,7 @@ w.innerHTML=o._voice?'<button type="button" class="btn sm ghost" id="vPlay">▶�
 const p=$("#vPlay",o);if(p)p.onclick=()=>playAud(o._voice);
 const dl=$("#vDel",o);if(dl)dl.onclick=()=>{o._voice=null;updV();};};
 updV();
- $("#vRec",o).onclick=()=>recordVoice(res=>{o._voice=res;updV();},o._voice);
+ $("#vRec",o).onclick=()=>recordVoice(res=>{o._voice=safeMedia(res,"audio")||null;updV();},o._voice);
  $("#fCancel",o).onclick=()=>o.remove();
  $("#fSave",o).onclick=()=>{
 const fname=$("#fName",o).value.trim(),lname=$("#fLName",o).value.trim();

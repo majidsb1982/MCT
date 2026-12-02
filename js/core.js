@@ -340,7 +340,7 @@ const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escAttr=s=>String(s??"").replace(/[&<>"'\/]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const escJs=s=>String(s??"").replace(/[\\"'`\n\r\t]/g,c=>({"\\":"\\\\",'"':'\\"',"'":"\\'","`":"\\`","\n":"\\n","\r":"\\r","\t":"\\t"}[c]));
-const safeHtml=s=>String(s??"").replace(/<(?!\/(b|i|u|br)\b)[^>]*>/g,"");
+const safeHtml=s=>String(s??"").replace(/<(?!\/?(b|i|u|br)\b)[^>]*>/g,"");
 /* دانلود فایل تولیدشده در مرورگر — لنگر باید به DOM متصل باشد (فایرفاکس) و URL پس از کلیک آزاد شود */
 function downloadBlob(blob,filename){
   let url="";
@@ -386,7 +386,7 @@ async function hashPin(pin,saltHex,iter){
   }catch(e){return null;}
 }
 /* کدگذاری UTF-8 امن به base64 — جایگزین مدرن escape/unescape منسوخ؛ برای متن فارسی و حجیم امن است */
-const utf8B64=s=>{const b=new TextEncoder().encode(String(s));let bin="";const CH=0x8000;for(let i=0;i<b.length;i+=CH)bin+=String.fromCharCode.apply(null,b.subarray(i,i+CH));return btoa(bin);};
+const utf8B64=s=>{const b=new TextEncoder().encode(String(s));let bin="";const CH=4096;for(let i=0;i<b.length;i+=CH)bin+=String.fromCharCode.apply(null,b.subarray(i,i+CH));return btoa(bin);};
 const b64Utf8=s=>{const bin=atob(String(s).replace(/\s/g,""));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);};
 /* Badging API — شمارنده کارهای معلق روی آیکون اپ نصب‌شده (کروم اندروید/دسکتاپ)؛ در مرورگرهای دیگر بدون عملیات */
 function updateAppBadge(){
