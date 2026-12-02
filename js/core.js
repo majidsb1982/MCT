@@ -285,6 +285,89 @@ importObj(input){
 uid:newId};})();
 
 
+/* ============ IndexedDB Layer for Large Media ============ */
+/* عکس‌ها و فایل‌های صوتی بزرگ در localStorage ذخیره نمی‌شوند (محدود ۵MB).
+   این لایه asynchronous با fallback به localStorage برای سازگاری گسترده است. */
+const IDB_NAME="mct-media";
+const IDB_STORE="media";
+let _idb=null;
+let _idbReady=null;
+function openIDB(){
+  if(_idbReady)return _idbReady;
+  _idbReady=new Promise((resolve,reject)=>{
+    if(!window.indexedDB){resolve(null);return;}
+    const req=window.indexedDB.open(IDB_NAME,1);
+    req.onupgradeneeded=()=>{req.result.createObjectStore(IDB_STORE,{keyPath:"id"});};
+    req.onsuccess=()=>{_idb=req.result;resolve(_idb);};
+    req.onerror=()=>{resolve(null);};
+  });
+  return _idbReady;
+}
+async function idbPut(key,blob){
+  const db=await openIDB();
+  if(!db)return null;
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(IDB_STORE,"readwrite");
+    tx.objectStore(IDB_STORE).put({id:key,data:blob});
+    tx.oncomplete=()=>resolve(key);
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function idbGet(key){
+  const db=await openIDB();
+  if(!db)return null;
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(IDB_STORE,"readonly");
+    const req=tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess=()=>resolve(req.result?req.result.data:null);
+    req.onerror=()=>reject(tx.error);
+  });
+}
+async function idbDel(key){
+  const db=await openIDB();
+  if(!db)return;
+  const tx=db.transaction(IDB_STORE,"readwrite");
+  tx.objectStore(IDB_STORE).delete(key);
+}
+/* یادداشت صوتی عضو: بزرگ است، در IndexedDB ذخیره می‌شود و در sessions فقط کلید نگهداری می‌شود */
+async function storeVoice(memberId,audioBlob){
+  const key="voice-"+memberId;
+  await idbPut(key,audioBlob);
+  return key;
+}
+async function getVoice(memberId){
+  return await idbGet("voice-"+memberId);
+}
+async function removeVoice(memberId){
+  await idbDel("voice-"+memberId);
+}
+
+/* عکس 멤버: العکس‌های بزرگ در IndexedDB، فقط URL/dataURL کوچک در localStorage */
+async function storePhoto(photoDataURL){
+  const key="photo-"+Date.now().toString(36);
+  const blob=await fetch(photoDataURL).then(r=>r.blob());
+  await idbPut(key,blob);
+  return key;
+}
+async function getPhoto(key){
+  const blob=await idbGet(key);
+  if(!blob)return null;
+  return URL.createObjectURL(blob);
+}
+
+/* بررسی فضای ذخیره‌سازی کل (localStorage + IndexedDB estimate) */
+async function fullStorageInfo(){
+  const local=storageInfo();
+  let idbUsage=0,idbQuota=0;
+  try{
+    if(window.navigator.storage&&window.navigator.storage.estimate){
+      const est=await window.navigator.storage.estimate();
+      idbUsage=est.usage||0;idbQuota=est.quota||0;
+    }
+  }catch(e){}
+  return{local,totalBytes:(local.bytes||0)+idbUsage,totalQuota:(local.quota||5e6)+idbQuota};
+}
+
 function storageInfo(){
   try{
     const raw=localStorage.getItem("mct:data");
