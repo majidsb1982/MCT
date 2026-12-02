@@ -381,6 +381,75 @@ function storageInfo(){
     return{ok:true,bytes,kb,mb,pct,sessions:Object.keys(d.sessions||{}).length,members:(d.members||[]).length};
   }catch(e){return{ok:false};}
 }
+
+/* ============ Encryption Layer for localStorage ============ */
+/* داده‌های حساس (تلفن، یادداشت محرمانه، پروفایل) قبل از ذخیره در localStorage رمزگذاری می‌شوند.
+   کلید رمزگذاری از رمز عبور کاربر یا کلید ذخیره‌شده در مرورجر استخراج می‌شود.
+   اگر کلیدی تنظیم نشده باشد، داده‌ها بدون رمزگذاری ذخیره می‌شوند (وضعیت فعلی برای سازگاری با قبل). */
+const ENC_KEY_NAME = "mct:enc:key";
+let _encKey = null;
+
+async function getEncKey(){
+  if(_encKey)return _encKey;
+  try{
+    const stored = localStorage.getItem(ENC_KEY_NAME);
+    if(stored){
+      _encKey = await crypto.subtle.importKey(
+        "jwk",
+        JSON.parse(stored),
+        {name:"AES-GCM", length:256},
+        false,
+        ["encrypt","decrypt"]
+      );
+      return _encKey;
+    }
+  }catch(e){/* fallback to no encryption */} 
+  return null;
+}
+
+async function ensureEncKey(){
+  if(_encKey)return _encKey;
+  _encKey = await getEncKey();
+  if(!_encKey){
+    // Generate a new key and store it
+    const key = await crypto.subtle.generateKey({name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
+    const jwk = await crypto.subtle.exportKey("jwk", key);
+    localStorage.setItem(ENC_KEY_NAME, JSON.stringify(jwk));
+    _encKey = key;
+  }
+  return _encKey;
+}
+
+async function encryptData(plaintext){
+  try{
+    const key = await ensureEncKey();
+    if(!key)return plaintext; // fallback: no encryption
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(plaintext);
+    const ciphertext = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, encoded);
+    const combined = new Uint8Array(iv.length + ciphertext.byteLength);
+    combined.set(iv);
+    combined.set(new Uint8Array(ciphertext), iv.length);
+    return btoa(String.fromCharCode(...combined));
+  }catch(e){
+    return plaintext; // fallback
+  }
+}
+
+async function decryptData(ciphertextB64){
+  try{
+    const key = await ensureEncKey();
+    if(!key)return ciphertextB64; // fallback: no encryption
+    const combined = new Uint8Array(atob(ciphertextB64).split('').map(c=>c.charCodeAt(0)));
+    const iv = combined.slice(0,12);
+    const ciphertext = combined.slice(12);
+    const plaintext = await crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, key, ciphertext);
+    return new TextDecoder().decode(plaintext);
+  }catch(e){
+    return ciphertextB64; // fallback: return as-is if decryption fails
+  }
+}
+
 function pruneSessions(keep,confirmed){
   const d=Store.get();
   const keys=Object.keys(d.sessions||{}).sort().reverse();

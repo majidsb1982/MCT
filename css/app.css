@@ -60,7 +60,6 @@ nav{position:fixed;bottom:0;right:0;left:0;z-index:60;display:flex;justify-conte
 nav button{background:none;border:none;color:var(--tx2);font-family:inherit;font-size:.63em;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 7px;cursor:pointer;min-width:48px;border-radius:13px;transition:.15s}
 nav button.on{color:#fff;background:var(--pg);box-shadow:0 3px 12px rgba(37,99,235,.3)}
 nav svg{width:20px;height:20px;fill:currentColor}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.72em;font-weight:800}
 .b-ok{background:#10b98118;color:#059669}.b-warn{background:#f59e0b18;color:#b45309}.b-bad{background:#ef444418;color:#dc2626}.b-prob{background:#f9731618;color:#c2410c}.b-on{background:#0ea5e918;color:#0369a1}.b-p{background:var(--blue-t);color:var(--p)}.b-m{background:#64748b14;color:var(--tx2)}
 body.dark .b-ok{color:#34d399}body.dark .b-warn{color:#fbbf24}body.dark .b-bad{color:#f87171}body.dark .b-prob{color:#fb923c}body.dark .b-on{color:#38bdf8}body.dark .b-p{color:#93c5fd}
 .toast{position:fixed;bottom:92px;right:50%;transform:translateX(50%);background:var(--sf);border:1px solid var(--ln);color:var(--tx);padding:11px 20px;border-radius:99px;box-shadow:var(--sh2);opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:92vw;font-size:.9em;font-weight:600;display:flex;gap:10px;align-items:center}
@@ -819,7 +818,7 @@ body:has(#app .entry-body) #nav { display:none!important; }
    اصلاح v26: نسخهٔ قبلی «inset-inline:50%» بود که در RTL هر دو لبهٔ چپ و راست را
    روی ۵۰٪ می‌گذاشت و عرض توست به نوار عمودی باریکِ ناخوانا فرو می‌پاشید؛ اکنون فقط
    لنگرِ راستِ قانون پایه (خط بالای فایل) معتبر است و توست به‌صورت اسنک‌بار پایین نمایش داده می‌شود */
-.toast{top:auto;inset-inline-end:auto;transform:translateX(50%);z-index:200;width:max-content;max-width:calc(100vw - 24px);text-align:center;font-weight:700;color:#fff;background:#1e293b;border:none;border-radius:14px;transition:opacity .25s ease,transform .25s ease;direction:rtl}
+.toast{top:auto;inset-inline-end:auto;transform:translateX(50%);z-index:200;width:max-content;max-width:calc(100vw - 24px);text-align:center;font-weight:700;color:#fff;background:#1e293b;border:none;border-radius:14px;transition:opacity .25s ease,transform .25s ease;direction:rtl;box-shadow:0 6px 24px rgba(10,25,55,.16),0 1px 3px rgba(10,25,55,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .toast.show{opacity:1;transform:translateX(50%) translateY(0)}
 .toast.success{background:linear-gradient(135deg,#059669,#34d399)}
 .toast.error{background:linear-gradient(135deg,#dc2626,#f87171)}
@@ -1247,10 +1246,6 @@ nav button.on{animation:navPop .3s var(--ease2)}
   .cmd-item:hover{padding-inline-start:18px}
 }
 .more-item,.hub-tile,.home-shortcut,.settings-shortcut,.home-reminder{transition:transform var(--t-med) var(--ease2),box-shadow var(--t-med) var(--ease2),border-color var(--t-med) var(--ease2)}
-
-/* ---- توست: عمق بهتر ---- */
-.toast{box-shadow:0 6px 24px rgba(10,25,55,.16),0 1px 3px rgba(10,25,55,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-body.dark .toast{background:color-mix(in srgb,var(--sf) 88%,transparent)}
 
 /* ---- تم تیره: مرز ملایم‌تر و سطوح بالاتر ---- */
 body.dark{--ln:#2a3a58}
