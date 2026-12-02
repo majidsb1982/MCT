@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["js/*"],
+      "@modules/*": ["js/modules/*"]
+    },
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "js/**/*",
+    "tests/**/*",
+    "vite.config.ts",
+    ".eslintrc.js",
+    ".prettierrc"
+  ],
+  "exclude": ["node_modules", "dist", "playwright-report", "test-results"]
+}

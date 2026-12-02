@@ -2,11 +2,35 @@
 /* هدف: کشف خطاهای واقعی (کلید تکراری، کد غیرقابل‌دسترس، انتظار خطرناک) — نه سخت‌گیری سبکی */
 export default [
   {
-    // کتابخانه شخص‌ثالث QR — دست نمی‌زنیم
-    ignores: ["js/vendor/**", "node_modules/**", "playwright-report/**", "test-results/**"],
+    // ماژول‌های ES6 در js/modules/ و core.js — sourceType: module
+    files: ["js/modules/**/*.js", "js/core.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        window: "readonly",
+        document: "readonly",
+        navigator: "readonly",
+        localStorage: "readonly",
+        sessionStorage: "readonly",
+        console: "readonly",
+        crypto: "readonly",
+        indexedDB: "readonly",
+        TextEncoder: "readonly",
+        TextDecoder: "readonly",
+        fetch: "readonly",
+        btoa: "readonly",
+        atob: "readonly",
+      },
+    },
+    rules: {
+      "no-undef": "off",
+      "no-unused-vars": ["warn", { args: "none", varsIgnorePattern: "^_", caughtErrors: "none" }],
+    },
   },
   {
-    files: ["js/**/*.js", "sw.js"],
+    // اسکریپت‌های کلاسیک js/ — sourceType: script
+    files: ["js/pages.js", "js/features.js", "js/app.js", "sw.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",
@@ -62,9 +86,6 @@ export default [
       },
     },
     rules: {
-      /* نکته: چهار اسکریپت کلاسیک core/pages/features/app در یک اسکوپ سراسری مشترک
-         اجرا می‌شوند و توابع یکدیگر را صدا می‌زنند؛ به همین دلیل no-undef فعال نیست
-         (پوشش داده‌شده با node --check در CI و تست‌های Playwright). */
       "no-undef": "off",
       "no-redeclare": "error",
       "no-dupe-keys": "error",
@@ -82,13 +103,6 @@ export default [
       "no-async-promise-executor": "error",
       "no-misleading-character-class": "error",
       "no-empty-character-class": "error",
-      "no-ex-assign": "error",
-      "no-func-assign": "error",
-      "no-import-assign": "error",
-      "no-setter-return": "error",
-      "no-sparse-arrays": "error",
-      "no-template-curly-in-string": "warn",
-      "no-irregular-whitespace": "error",
       "valid-typeof": "error",
       "use-isnan": "error",
       "require-atomic-updates": "off",

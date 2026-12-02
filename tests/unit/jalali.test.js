@@ -10,11 +10,20 @@ import assert from 'node:assert';
 
 /* ============ تقویم شمسی (jalaali) — استخراج شده از core.js ============ */
 const Jalali = (() => {
-  const br = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+  const br = [
+    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394,
+    2456, 3178,
+  ];
   const div = (a, b) => ~~(a / b);
   const mod = (a, b) => a - ~~(a / b) * b;
   function cal(jy) {
-    let gy = jy + 621, lJ = -14, jp = br[0], jm, jump = 0, n, i;
+    let gy = jy + 621,
+      lJ = -14,
+      jp = br[0],
+      jm,
+      jump = 0,
+      n,
+      i;
     for (i = 1; i < br.length; i++) {
       jm = br[i];
       jump = jm - jp;
@@ -33,14 +42,22 @@ const Jalali = (() => {
     return { leap, gy, march };
   }
   const g2d = (gy, gm, gd) => {
-    let d = div((gy + div(gm - 8, 6) + 100100) * 1461, 4) + div(153 * mod(gm + 9, 12) + 2, 5) + gd - 34840408;
+    let d =
+      div((gy + div(gm - 8, 6) + 100100) * 1461, 4) +
+      div(153 * mod(gm + 9, 12) + 2, 5) +
+      gd -
+      34840408;
     return d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
   };
-  const d2g = (j) => {
+  const d2g = j => {
     let jj = 4 * j + 139361631;
     jj = jj + div(div(4 * j + 183187720, 146097) * 3, 4) * 4 - 3908;
     const i = div(mod(jj, 1461), 4) * 5 + 308;
-    return { gd: div(mod(i, 153), 5) + 1, gm: mod(div(i, 153), 12) + 1, gy: div(jj, 1461) - 100100 + div(8 - (mod(div(i, 153), 12) + 1), 6) };
+    return {
+      gd: div(mod(i, 153), 5) + 1,
+      gm: mod(div(i, 153), 12) + 1,
+      gy: div(jj, 1461) - 100100 + div(8 - (mod(div(i, 153), 12) + 1), 6),
+    };
   };
   function d2j(jdn) {
     const gy = d2g(jdn).gy;
@@ -62,22 +79,46 @@ const Jalali = (() => {
     const r = cal(jy);
     return d2g(g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1);
   };
-  const mLen = (jy, jm) => jm <= 6 ? 31 : jm <= 11 ? 30 : (cal(jy).leap === 0 ? 30 : 29);
-  const MN = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-  const DN = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
-  const toFa = (s) => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
-  const fmt = (j) => toFa(j.jy + "/" + String(j.jm).padStart(2, "0") + "/" + String(j.jd).padStart(2, "0"));
-  const today = () => { const d = new Date(); return toJ(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
-  const toKey = (j) => j.jy + "-" + String(j.jm).padStart(2, "0") + "-" + String(j.jd).padStart(2, "0");
-  const fromKey = (k) => { const p = k.split("-"); return { jy: +p[0], jm: +p[1], jd: +p[2] }; };
-  const dow = (j) => { const g = toG(j.jy, j.jm, j.jd); return (new Date(g.gy, g.gm - 1, g.gd).getDay() + 1) % 7; };
+  const mLen = (jy, jm) => (jm <= 6 ? 31 : jm <= 11 ? 30 : cal(jy).leap === 0 ? 30 : 29);
+  const MN = [
+    'فروردین',
+    'اردیبهشت',
+    'خرداد',
+    'تیر',
+    'مرداد',
+    'شهریور',
+    'مهر',
+    'آبان',
+    'آذر',
+    'دی',
+    'بهمن',
+    'اسفند',
+  ];
+  const DN = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+  const toFa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  const fmt = j =>
+    toFa(j.jy + '/' + String(j.jm).padStart(2, '0') + '/' + String(j.jd).padStart(2, '0'));
+  const today = () => {
+    const d = new Date();
+    return toJ(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  };
+  const toKey = j =>
+    j.jy + '-' + String(j.jm).padStart(2, '0') + '-' + String(j.jd).padStart(2, '0');
+  const fromKey = k => {
+    const p = k.split('-');
+    return { jy: +p[0], jm: +p[1], jd: +p[2] };
+  };
+  const dow = j => {
+    const g = toG(j.jy, j.jm, j.jd);
+    return (new Date(g.gy, g.gm - 1, g.gd).getDay() + 1) % 7;
+  };
   const toJ = (gy, gm, gd) => d2j(g2d(gy, gm, gd));
   return { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
 })();
 
 function validSessionKey(k) {
-  if (typeof k !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(k)) return false;
-  const p = k.split("-").map(Number);
+  if (typeof k !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(k)) return false;
+  const p = k.split('-').map(Number);
   return p[0] >= 1 && p[1] >= 1 && p[1] <= 12 && p[2] >= 1 && p[2] <= Jalali.mLen(p[0], p[1]);
 }
 
@@ -125,7 +166,11 @@ test('Jalali.leap year detection via December length', () => {
   // 1391 is a leap year -> Esfand has 30 days (leap=0)
   assert.strictEqual(Jalali.mLen(1391, 12), 30, '1391 is leap year, Esfand should have 30 days');
   // 1392 is not a leap year -> Esfand has 29 days (leap=1)
-  assert.strictEqual(Jalali.mLen(1392, 12), 29, '1392 is not leap year, Esfand should have 29 days');
+  assert.strictEqual(
+    Jalali.mLen(1392, 12),
+    29,
+    '1392 is not leap year, Esfand should have 29 days'
+  );
 });
 
 test('Jalali.toKey and fromKey round-trip', () => {

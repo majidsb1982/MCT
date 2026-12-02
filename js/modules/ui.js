@@ -14,11 +14,14 @@
  * Unit tests verify core functionality where applicable.
  */
 
- /**
-  * Today date in Jalali format
-  * @returns {{jy: number, jm: number, jd: number}} Year, month, day
-  */
-export const today = () => { const d=new Date(); return {jy:d.getFullYear(),jm:d.getMonth()+1,jd:d.getDate()}; };
+/**
+ * Today date in Jalali format
+ * @returns {{jy: number, jm: number, jd: number}} Year, month, day
+ */
+export const today = () => {
+  const d = new Date();
+  return { jy: d.getFullYear(), jm: d.getMonth() + 1, jd: d.getDate() };
+};
 
 /* Debounce utility for search/filter */
 /**
@@ -44,18 +47,18 @@ export function debounce(fn, wait) {
  * @returns {HTMLElement} The toast element created
  */
 export function toastUx(msg, type, ms) {
-  const existing = document.querySelector(".toast.show");
+  const existing = document.querySelector('.toast.show');
   if (existing) {
-    existing.classList.remove("show");
+    existing.classList.remove('show');
     setTimeout(() => existing.remove(), 300);
   }
-  const t = document.createElement("div");
-  t.className = "toast show" + (type ? " " + type : "");
+  const t = document.createElement('div');
+  t.className = 'toast show' + (type ? ' ' + type : '');
   t.textContent = msg;
   document.body.appendChild(t);
   if (_toastT) clearTimeout(_toastT);
   _toastT = setTimeout(() => {
-    t.classList.remove("show");
+    t.classList.remove('show');
     setTimeout(() => t.remove(), 300);
   }, ms);
   return t;
@@ -69,20 +72,27 @@ export function toastUx(msg, type, ms) {
  * @returns {boolean} Whether the download was initiated
  */
 export function downloadBlob(blob, filename) {
-  let url = "";
+  let url = '';
   try {
     url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = String(filename || "download");
-    a.style.display = "none";
+    a.download = String(filename || 'download');
+    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    setTimeout(() => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (e) {}
+    }, 1500);
     return true;
   } catch (e) {
-    if (url) try { URL.revokeObjectURL(url); } catch (_) { }
+    if (url)
+      try {
+        URL.revokeObjectURL(url);
+      } catch (_) {}
     return false;
   }
 }
@@ -94,8 +104,9 @@ export function downloadBlob(blob, filename) {
  * @returns {string} String with Latin digits
  */
 export function toLatinDigits(s) {
-  return String(s ?? "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
-    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  return String(s ?? '')
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 }
 
 /* Local time as "HH:MM" */
@@ -105,7 +116,7 @@ export function toLatinDigits(s) {
  */
 export function nowHHMM() {
   const x = new Date();
-  return String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0");
+  return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
 }
 
 /* Format attendance time */
@@ -115,11 +126,11 @@ export function nowHHMM() {
  * @returns {string} Formatted time string
  */
 export function fmtAttTime(v) {
-  if (v == null || v === "") return "";
+  if (v == null || v === '') return '';
   const s = String(v);
   if (/^\d{12,14}$/.test(s)) {
     const x = new Date(+s);
-    return String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0");
+    return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
   }
   return s;
 }
@@ -132,8 +143,12 @@ export function fmtAttTime(v) {
  * @returns {string} Valid URL or empty string
  */
 export function safeMedia(u, kind) {
-  if (typeof u !== "string" || !u || u.length > 6e6) return "";
-  return new RegExp("^data:" + kind + "\\/[a-z0-9.+-]+(?:;[a-z0-9=.,+_-]+)*;base64,[A-Za-z0-9+/=]+$").test(u) ? u : "";
+  if (typeof u !== 'string' || !u || u.length > 6e6) return '';
+  return new RegExp(
+    '^data:' + kind + '\\/[a-z0-9.+-]+(?:;[a-z0-9=.,+_-]+)*;base64,[A-Za-z0-9+/=]+$'
+  ).test(u)
+    ? u
+    : '';
 }
 
 /* UTF-8 safe base64 encoding */
@@ -144,14 +159,15 @@ export function safeMedia(u, kind) {
  */
 export function utf8B64(s) {
   const b = new TextEncoder().encode(String(s));
-  let bin = "";
+  let bin = '';
   const CH = 4096;
-  for (let i = 0; i < b.length; i += CH) bin += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+  for (let i = 0; i < b.length; i += CH)
+    bin += String.fromCharCode.apply(null, b.subarray(i, i + CH));
   return btoa(bin);
 }
 
 export function b64Utf8(s) {
-  const bin = atob(String(s).replace(/\s/g, ""));
+  const bin = atob(String(s).replace(/\s/g, ''));
   const b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(b);
@@ -165,9 +181,13 @@ export function updateAppBadge() {
   try {
     if (!navigator.setAppBadge && !navigator.clearAppBadge) return;
     let n = 0;
-    try { const b = (typeof navBadges === "function") ? navBadges() : null; if (b) n = (b.attend || 0) + (b.fees || 0); } catch (e) { }
-    if (n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge();
-  } catch (e) { }
+    try {
+      const b = typeof navBadges === 'function' ? navBadges() : null;
+      if (b) n = (b.attend || 0) + (b.fees || 0);
+    } catch (e) {}
+    if (n > 0) navigator.setAppBadge(n);
+    else navigator.clearAppBadge();
+  } catch (e) {}
 }
 
 /* Fullscreen */
@@ -180,18 +200,23 @@ export function toggleFS() {
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
       const e = document.documentElement;
-      if (e.requestFullscreen) e.requestFullscreen().catch(() => { });
+      if (e.requestFullscreen) e.requestFullscreen().catch(() => {});
       else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
     }
-  } catch (err) { }
+  } catch (err) {}
 }
 export function fsOn() {
-  try { const e = document.documentElement;
-    if (e.requestFullscreen) e.requestFullscreen().catch(() => { });
-    else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen(); } catch (err) { }
+  try {
+    const e = document.documentElement;
+    if (e.requestFullscreen) e.requestFullscreen().catch(() => {});
+    else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen();
+  } catch (err) {}
 }
 export function fsOff() {
-  try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (err) { }
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement)
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } catch (err) {}
 }
 
 /* HTML escaping */
@@ -201,13 +226,25 @@ export function fsOff() {
  * @returns {string} Escaped string
  */
 export function esc(s) {
-  return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return String(s ?? '').replace(
+    /[&<>"]/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+  );
 }
 export function escAttr(s) {
-  return String(s ?? "").replace(/[&<>"/]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return String(s ?? '').replace(
+    /[&<>"/]/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+  );
 }
 export function escJs(s) {
-  return String(s ?? "").replace(/[\\"'`\n\r\t]/g, c => ({ "\\": "\\\\", '"': '\\"', "'": "\\'", "`": "\\`", "\n": "\\n", "\r": "\\r", "\t": "\\t" }[c]));
+  return String(s ?? '').replace(
+    /[\\"'`\n\r\t]/g,
+    c =>
+      ({ '\\': '\\\\', '"': '\\"', "'": "\\'", '`': '\\`', '\n': '\\n', '\r': '\\r', '\t': '\\t' })[
+        c
+      ]
+  );
 }
 
 /* Safe HTML - remove non-whitelisted tags */

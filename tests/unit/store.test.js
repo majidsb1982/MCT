@@ -26,20 +26,35 @@ defineGlobal('document', {
   createElement: () => ({}),
   querySelector: () => null,
   body: { appendChild: () => {} },
-  documentElement: { classList: { add: () => {}, remove: () => {}, toggle: () => {} }, contains: () => false },
+  documentElement: {
+    classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+    contains: () => false,
+  },
   location: { origin: 'http://localhost', search: '' },
   getElementById: () => null,
 });
 defineGlobal('navigator', { onLine: true, userAgent: 'test' });
 defineGlobal('localStorage', {
   _store: {},
-  getItem(k) { return this._store[k] || null; },
-  setItem(k, v) { this._store[k] = String(v); },
-  removeItem(k) { delete this._store[k]; },
-  clear() { this._store = {}; },
+  getItem(k) {
+    return this._store[k] || null;
+  },
+  setItem(k, v) {
+    this._store[k] = String(v);
+  },
+  removeItem(k) {
+    delete this._store[k];
+  },
+  clear() {
+    this._store = {};
+  },
 });
 defineGlobal('self', globalThis);
-defineGlobal('caches', { keys: () => Promise.resolve([]), open: () => Promise.resolve({ match: () => Promise.resolve(undefined), put: () => Promise.resolve() }) });
+defineGlobal('caches', {
+  keys: () => Promise.resolve([]),
+  open: () =>
+    Promise.resolve({ match: () => Promise.resolve(undefined), put: () => Promise.resolve() }),
+});
 defineGlobal('Notification', { permission: 'default' });
 
 // Load core.js which defines Store
@@ -69,12 +84,20 @@ test('Store.save and Store.get round-trip', () => {
 test('Store.importObj validates structure', () => {
   // Invalid: array instead of object
   let threw = false;
-  try { Store.importObj([1, 2, 3]); } catch (e) { threw = true; }
+  try {
+    Store.importObj([1, 2, 3]);
+  } catch (e) {
+    threw = true;
+  }
   assert.strictEqual(threw, true);
 
   // Invalid: missing members array
   threw = false;
-  try { Store.importObj({}); } catch (e) { threw = true; }
+  try {
+    Store.importObj({});
+  } catch (e) {
+    threw = true;
+  }
   assert.strictEqual(threw, true);
 
   // Valid import
@@ -97,7 +120,11 @@ test('Store.importObj rejects reserved member IDs', () => {
     settings: {},
   };
   let threw = false;
-  try { Store.importObj(invalid); } catch (e) { threw = true; }
+  try {
+    Store.importObj(invalid);
+  } catch (e) {
+    threw = true;
+  }
   assert.strictEqual(threw, true);
 });
 

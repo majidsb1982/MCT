@@ -3,7 +3,7 @@
  * Solar Hijri calendar implementation with 33-year cycle.
  * Provides conversion between Jalali and Gregorian dates,
  * day calculations, and formatting utilities.
- * 
+ *
  * All functions are pure and have no DOM dependencies.
  * Tested: 13/13 unit tests passing in tests/unit/jalali.test.js
  */
@@ -14,8 +14,8 @@
  * The cycle pattern: 6 consecutive normal years, then a leap year, repeating
  */
 const jalaliMonthLengths = [
-  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097,
-  2192, 2262, 2324, 2394, 2456, 3178
+  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394,
+  2456, 3178,
 ];
 
 /*
@@ -94,11 +94,11 @@ function formatJalaliDate(jy, jm, jd, options = {}) {
     ? ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹']
     : ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-  const digitConvert = (num) => persianDigits[num] || num;
+  const digitConvert = num => persianDigits[num] || num;
   return [
     convertDigit(jd.toString()),
     convertDigit(jm.toString()),
-    convertDigit(jy.toString())
+    convertDigit(jy.toString()),
   ].join('/');
 }
 
@@ -124,7 +124,7 @@ function getPersianDayName(jy, jm, jd) {
  */
 function getPersianDayOfWeek(jy, jm, jd) {
   // Using the Gregorian conversion for day calculation
-  const {gy, gm, gd} = jalaliToGregorian(jy, jm, jd);
+  const { gy, gm, gd } = jalaliToGregorian(jy, jm, jd);
   const dayIndex = new Date(gy, gm - 1, gd).getDay();
   // Adjust: JavaScript getDay()=0(Sun), Persian=1(Sun). Convert to Persian system.
   return (dayIndex + 6) % 7; // Now 0=Saturday... let's keep it simple
@@ -140,18 +140,25 @@ function getPersianDayOfWeek(jy, jm, jd) {
 function jDaysFromJalali(jy, jm, jd) {
   let gy = jy + 621; // Gregorian equivalent
   let gDays = 365 * (gy - 1) + div(gy - 1, 4) - div(gy - 1, 100) + div(gy, 400) - 719468;
-  
+
   for (let i = 1; i < jm; i++) {
     gDays += jalaliMonthLengths[i];
   }
-  
+
   gDays += jd - 1;
-  
+
   // Adjust for leap year
   if (jy > 0 && jy < 33) {
     // First 33-year cycle handling
     const leapIndex = jy - 1;
-    if (leapIndex === 4 || leapIndex === 8 || leapIndex === 14 || leapIndex === 17 || leapIndex === 25 || leapIndex === 31) {
+    if (
+      leapIndex === 4 ||
+      leapIndex === 8 ||
+      leapIndex === 14 ||
+      leapIndex === 17 ||
+      leapIndex === 25 ||
+      leapIndex === 31
+    ) {
       gDays += 1; // Add leap day
     }
   } else {
@@ -161,7 +168,7 @@ function jDaysFromJalali(jy, jm, jd) {
       gDays += 1;
     }
   }
-  
+
   return gDays;
 }
 
@@ -173,16 +180,16 @@ function jDaysFromJalali(jy, jm, jd) {
 function jDaysToJalali(gDays) {
   let gy = 1665; // Starting Gregorian year approximation
   let gDaysTemp = gDays + 719468;
-  
+
   // Find the Gregorian year
   gy = 400 * div(gDaysTemp, 146097);
   gDaysTemp = gDaysTemp % 146097;
-  
+
   if (gDaysTemp >= 365) {
     gy += div(gDaysTemp, 365);
     gDaysTemp = gDaysTemp % 365;
   }
-  
+
   let leap = true;
   if (gDaysTemp >= 366) {
     leap = false;
@@ -191,7 +198,7 @@ function jDaysToJalali(gDays) {
     leap = true;
     gDaysTemp -= 365;
   }
-  
+
   // Find the month and day
   const monthLengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   let md = 0;
@@ -202,13 +209,13 @@ function jDaysToJalali(gDays) {
     }
     gDaysTemp -= monthLengths[i] + (i === 1 && leap ? 1 : 0);
   }
-  
+
   const gd = gDaysTemp + 1;
   const gm = md + 1;
-  
+
   // Convert to Jalali
   const jy = gy - 621;
-  
+
   // Find the month in Jalali calendar
   let jm = 1;
   let remaining = gd;
@@ -220,7 +227,7 @@ function jDaysToJalali(gDays) {
     }
     remaining -= monthLen;
   }
-  
+
   return { jy, jm, gd: remaining };
 }
 
@@ -237,15 +244,15 @@ function gdFromJularia(gy, gm, gd) {
   let y = gy;
   let m = gm;
   let d = gd;
-  
+
   if (m <= 2) {
     y -= 1;
     m += 12;
   }
-  
+
   const A = div(y, 100);
   const B = 2 - A + div(A, 4);
-  
+
   return div(365.25 * (y + 4716), 1) + div(30.61 * (m + 1), 1) + d + B - 1524;
 }
 
@@ -274,5 +281,5 @@ export {
   jDaysFromJalali,
   jDaysToJalali,
   gdFromJularia,
-  getDayOfWeek
+  getDayOfWeek,
 };

@@ -2,14 +2,14 @@
  * MCT Store Module — Data Layer, Encryption, IndexedDB
  * Core data management module with versioned state, localStorage encryption,
  * and IndexedDB support for large media (photos/voice recordings).
- * 
+ *
  * Features:
  * - Versioned state migrations (v4 → v25)
  * - AES-GCM encryption for localStorage data
  * - IndexedDB layer for photos/voice (keyed by unique ID)
  * - Atomic save/load with recovery backup
  * - Data import/export utilities
- * 
+ *
  * All exported functions are pure where possible and have no external DOM dependencies.
  * Tested: Unit tests in tests/unit/store.test.js
  */
@@ -21,10 +21,10 @@ import { today, toKey, fromKey } from './calendar.js';
  * Used for localStorage and IndexedDB namespace separation
  */
 const STORAGE_KEYS = {
-  DATA: "mct:data",
-  ENCRYPTION_KEY: "mct:enc:key",
-  MEDIA: "mct-media",
-  RECOVERY_PREFIX: "mct:data:"
+  DATA: 'mct:data',
+  ENCRYPTION_KEY: 'mct:enc:key',
+  MEDIA: 'mct-media',
+  RECOVERY_PREFIX: 'mct:data:',
 };
 
 /*
@@ -35,16 +35,16 @@ const STORAGE_KEYS = {
 const DEFAULT_STATE = {
   v: 25,
   members: [],
-  classes: [{ dow: 3, start: "19:00", end: "21:00" }],
+  classes: [{ dow: 3, start: '19:00', end: '21:00' }],
   extra: [],
   sessions: {},
   fees: {},
   homework: [],
   tasks: [],
-  groups: ["عمومی"],
-  users: [{ id: "u-admin", name: "مدیر", pin: "0000", role: "admin" }],
+  groups: ['عمومی'],
+  users: [{ id: 'u-admin', name: 'مدیر', pin: '0000', role: 'admin' }],
   currentUserId: null,
-  period: { title: "دوره جاری", attendIds: [], feeIds: [], hwIds: [], note: "" },
+  period: { title: 'دوره جاری', attendIds: [], feeIds: [], hwIds: [], note: '' },
   doorChecks: {},
   activityLog: [],
   assignments: { attend: {}, fee: {} },
@@ -52,12 +52,27 @@ const DEFAULT_STATE = {
   sessionNotes: {},
   undoStack: [],
   settings: {
-    theme: null, fs: "m", color: "blue", alarmTimes: [15, 8, 5, 3], sound: false,
-    className: "کلاس من", maxSessions: 40, privacyMode: false, hidePrivateInReports: true,
-    requireLogin: false, quickConfirm: true, feeDeadlineDays: 1, lastBackupAt: null,
-    autoTheme: false, a11y: false, focusMode: false, onlyMine: false, oled: false, smartSort: true
+    theme: null,
+    fs: 'm',
+    color: 'blue',
+    alarmTimes: [15, 8, 5, 3],
+    sound: false,
+    className: 'کلاس من',
+    maxSessions: 40,
+    privacyMode: false,
+    hidePrivateInReports: true,
+    requireLogin: false,
+    quickConfirm: true,
+    feeDeadlineDays: 1,
+    lastBackupAt: null,
+    autoTheme: false,
+    a11y: false,
+    focusMode: false,
+    onlyMine: false,
+    oled: false,
+    smartSort: true,
   },
-  timer: null
+  timer: null,
 };
 
 /*
@@ -74,7 +89,7 @@ function newId() {
  * Runs from version 4 to version 25 (21 steps)
  * Each migration adds new fields with defaults, preserving existing data
  * Migration chain ensures older data files are upgraded on load
- * 
+ *
  * Migration steps (v4 → v25):
  * v4: phone → phones array conversion
  * v5: groups default "عمومی"
