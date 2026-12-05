@@ -171,7 +171,7 @@ document.getElementById('app').addEventListener('click', async e => {
       else delete c[af];
       let saved = false;
       try {
-        saved = Store.save() !== false;
+        saved = (await Store.save()) !== false;
       } catch (err) {
         saved = false;
       }
@@ -236,7 +236,7 @@ document.getElementById('app').addEventListener('change', e => {
     d.settings.alarmTimes = times;
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (err) {
       saved = false;
     }
@@ -266,7 +266,7 @@ document.getElementById('app').addEventListener('change', e => {
     d._lastSession = key;
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (err) {
       saved = false;
     }
