@@ -298,7 +298,7 @@ async function changeDoorCheck(min) {
   d.doorChecks[key][field] = !d.doorChecks[key][field];
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -709,7 +709,7 @@ async function toggleAutoTheme() {
   d.settings.autoTheme = !previous;
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -1360,7 +1360,7 @@ async function togglePin(id) {
   else d.pinned.push(id);
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -1432,7 +1432,7 @@ function copyPrevSession() {
     });
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -1460,7 +1460,7 @@ async function saveSessionNote() {
   d.sessionNotes[key] = el.value.trim();
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (err) {
     saved = false;
   }
@@ -1528,7 +1528,7 @@ function transferMyTasks(kind) {
     });
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -1748,7 +1748,7 @@ function reassignMember(kind, mid) {
     else map[mid] = v;
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -2039,7 +2039,7 @@ async function batchSetAtt(st) {
   addUndoEntries(entries);
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -2321,7 +2321,7 @@ function compactSyncExport() {
         if (p.period) d.period = Object.assign({}, d.period || {}, p.period);
         let saved = false;
         try {
-          saved = Store.save() !== false;
+          saved = (await Store.save()) !== false;
         } catch (e) {
           saved = false;
         }
@@ -2463,7 +2463,7 @@ async function logoutUser() {
   d.currentUserId = null;
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -2545,7 +2545,7 @@ async function loginUser(userId, pin) {
   d.currentUserId = u.id;
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -2757,7 +2757,7 @@ async function saveUserForm(id) {
   }
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -2789,7 +2789,7 @@ function delUser(id) {
     if (d.currentUserId === id) d.currentUserId = d.users[0].id;
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -2983,7 +2983,7 @@ async function togglePrivacyMode() {
   d.settings.privacyMode = !previous;
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -3554,7 +3554,7 @@ async function setClassName(v) {
   d.settings.className = (v || '').trim() || 'کلاس من';
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -3580,7 +3580,7 @@ async function addGroup() {
   d.groups.push(value);
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -3609,7 +3609,7 @@ function delGroup(g) {
     });
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
