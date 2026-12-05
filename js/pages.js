@@ -3415,16 +3415,18 @@ function restore(inp) {
     }
     confirm2(
       'بازیابی، داده‌های فعلی این برنامه را با اطلاعات فایل جایگزین می‌کند. قبل از ادامه مطمئن شوید از اطلاعات فعلی نسخه پشتیبان دارید. ادامه می‌دهید؟',
-      () => {
+      async () => {
         try {
-          Store.importObj(parsed);
-          applyTheme();
-          applyColor();
-          applyFS();
-          route = 'home';
-          resetUI();
-          render();
-          toast('✅ بازیابی انجام شد');
+          const ok = await Store.importObj(parsed);
+          if (ok !== false) {
+            applyTheme();
+            applyColor();
+            applyFS();
+            route = 'home';
+            resetUI();
+            render();
+            toast('✅ بازیابی انجام شد');
+          }
         } catch (e) {
           toast('⚠️ ' + (e && e.message ? e.message : 'بازیابی انجام نشد؛ داده فعلی حفظ شد'));
         }
@@ -3785,103 +3787,46 @@ function beep(n) {
       o.stop(t + 0.4);
     }
   } catch (e) {}
-
-  // IndexedDB helpers for media storage
-  async function storeMediaInIDB(mediaDataURL, type) {
-    if (!mediaDataURL) return null;
-    const blob = await (async () => {
-      const resp = await fetch(mediaDataURL);
-      return await resp.blob();
-    })();
-    const id = 'mct:media:' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    await idbPut(id, blob);
-    return id;
-  }
-
-  async function getMediaFromIDB(id) {
-    if (!id) return null;
-    const blob = await idbGet(id);
-    if (!blob) return null;
-    return URL.createObjectURL(blob);
-  }
-
-  // Debounced list filter for search performance
-  const debouncedListFilter = debounce(listFilter, 300);
-  window.debouncedListFilter = debouncedListFilter;
-
-  /* ============ ناوبری ============ */
-  function pushState() {
-    if (route !== 'home') history.pushState({ route: route }, '');
-  }
-  function goBack() {
-    if (history.state && history.state.route) history.back();
-    else go('home');
-  }
-  window.addEventListener('popstate', e => {
-    route = (e.state && e.state.route) || 'home';
-    if (Store.get().settings.requireLogin && !currentUser()) route = 'login';
-    resetUI();
-    window._t && clearInterval(window._t);
-    window._tick = null;
-    render();
-  });
-  function beep(n) {
-    try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      for (let i = 0; i < n; i++) {
-        const o = AC.createOscillator(),
-          g = AC.createGain();
-        o.connect(g);
-        g.connect(AC.destination);
-        o.frequency.value = 880;
-        o.type = 'sine';
-        const t = AC.currentTime + i * 0.45;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-        o.start(t);
-        o.stop(t + 0.4);
-      }
-    } catch (e) {}
-
-    // IndexedDB helpers for media storage
-    async function storeMediaInIDB(mediaDataURL, type) {
-      if (!mediaDataURL) return null;
-      const blob = await (async () => {
-        const resp = await fetch(mediaDataURL);
-        return await resp.blob();
-      })();
-      const id = 'mct:media:' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-      await idbPut(id, blob);
-      return id;
-    }
-
-    async function getMediaFromIDB(id) {
-      if (!id) return null;
-      const blob = await idbGet(id);
-      if (!blob) return null;
-      return URL.createObjectURL(blob);
-    }
-
-    // Debounced list filter for search performance
-    const debouncedListFilter = debounce(listFilter, 300);
-    window.debouncedListFilter = debouncedListFilter;
-
-    /* ============ ناوبری ============ */
-    function pushState() {
-      if (route !== 'home') history.pushState({ route: route }, '');
-    }
-    function goBack() {
-      if (history.state && history.state.route) history.back();
-      else go('home');
-    }
-    window.addEventListener('popstate', e => {
-      route = (e.state && e.state.route) || 'home';
-      if (Store.get().settings.requireLogin && !currentUser()) route = 'login';
-      resetUI();
-      window._t && clearInterval(window._t);
-      window._tick = null;
-      render();
-    });
-  }
 }
+
+/* IndexedDB helpers for media storage */
+async function storeMediaInIDB(mediaDataURL, type) {
+  if (!mediaDataURL) return null;
+  const blob = await (async () => {
+    const resp = await fetch(mediaDataURL);
+    return await resp.blob();
+  })();
+  const id = 'mct:media:' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  await idbPut(id, blob);
+  return id;
+}
+
+async function getMediaFromIDB(id) {
+  if (!id) return null;
+  const blob = await idbGet(id);
+  if (!blob) return null;
+  return URL.createObjectURL(blob);
+}
+
+/* Debounced list filter for search performance */
+const debouncedListFilter = window.debounce ? window.debounce(listFilter, 300) : listFilter;
+window.debouncedListFilter = debouncedListFilter;
+
+/* ============ ناوبری ============ */
+function pushState() {
+  if (route !== 'home') history.pushState({ route: route }, '');
+}
+window.pushState = pushState;
+function goBack() {
+  if (history.state && history.state.route) history.back();
+  else go('home');
+}
+window.goBack = goBack;
+window.addEventListener('popstate', e => {
+  route = (e.state && e.state.route) || 'home';
+  if (Store.get().settings.requireLogin && !currentUser()) route = 'login';
+  resetUI();
+  window._t && clearInterval(window._t);
+  window._tick = null;
+  render();
+});

@@ -1,15 +1,24 @@
 /**
  * MCT UI Module — رابط‌های کاربری و ابزارهای کمکی
  * UI utility functions for the My-Class-Track PWA application.
+ * All helpers are exported AND attached to `window` so classic scripts (pages.js, features.js, app.js)
+ * can use them regardless of module loading order.
  */
 
+let _toastT = null;
 
 /*
- * Today date in Jalali format
+ * Today date in Jalali format (falls back to Gregorian if calendar not yet loaded)
  * @returns {{jy: number, jm: number, jd: number}} Year, month, day
  */
 export const todayUI = () => {
   const d = new Date();
+  try {
+    if (window.Jalali && typeof window.Jalali.toJ === 'function') {
+      const j = window.Jalali.toJ(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      return { jy: j.jy, jm: j.jm, jd: j.jd };
+    }
+  } catch (e) {}
   return { jy: d.getFullYear(), jm: d.getMonth() + 1, jd: d.getDate() };
 };
 
@@ -140,18 +149,29 @@ export function fsOff() {
 
 /* HTML escaping */
 export function esc(s) {
-  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 export function escAttr(s) {
-  return String(s ?? '').replace(/[&<>"/]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return String(s ?? '').replace(/[&<>"/']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 export function escJs(s) {
   return String(s ?? '').replace(/[\\"'`\n\r\t]/g, c => ({ '\\': '\\\\', '"': '\\"', "'": "\\'", '`': '\\`', '\n': '\\n', '\r': '\\r', '\t': '\\t' }[c]));
 }
 
+/* safeHtml — keeps a small whitelist of tags (b, i, u, br, strong, em), strips everything else but keeps text */
+const SAFE_TAGS = /^(b|i|u|br|strong|em)$/;
+export function safeHtml(html) {
+  if (html == null) return '';
+  return String(html).replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (m, tag) => {
+    const t = tag.toLowerCase();
+    return SAFE_TAGS.test(t) ? m : '';
+  });
+}
+
 /* toast function using #toast element */
 export function toast(m) {
   const t = document.querySelector('#toast');
+  if (!t) return;
   t.className = 'toast';
   t.innerHTML = esc(m);
   t.classList.add('show');
@@ -162,8 +182,9 @@ export function toast(m) {
 /* celebrate with vibration */
 export function celebrate(m) {
   const t = document.querySelector('#toast');
+  if (!t) return;
   t.className = 'toast celebrate';
-  t.innerHTML = m;
+  t.innerHTML = esc(m);
   t.classList.add('show');
   if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
   clearTimeout(t._x);
@@ -185,7 +206,7 @@ export function _cp(t) {
   const a = document.createElement('textarea');
   a.value = t;
   document.body.appendChild(a);
-  a.select();
+  try { a.select(); } catch (e) {}
   try { document.execCommand('copy'); toast('✅ کپی شد'); } catch (e) { toast('کپی ناموفق'); }
   a.remove();
 }
@@ -363,4 +384,102 @@ export function renderMemberList(el, members, key, sessionData) {
   }
 }
 
-// ============ Export today (from calendar.js re-export) ============
+// ============ Attach all helpers to window for classic-script consumers ============
+window.debounce = debounce;
+window.toastUx = toastUx;
+window.downloadBlob = downloadBlob;
+window.toLatinDigits = toLatinDigits;
+window.nowHHMM = nowHHMM;
+window.fmtAttTime = fmtAttTime;
+window.safeMedia = safeMedia;
+window.utf8B64 = utf8B64;
+window.b64Utf8 = b64Utf8;
+window.updateAppBadge = updateAppBadge;
+window.toggleFS = toggleFS;
+window.fsOn = fsOn;
+window.fsOff = fsOff;
+window.esc = esc;
+window.escAttr = escAttr;
+window.escJs = escJs;
+window.toast = toast;
+window.celebrate = celebrate;
+window.haptic = haptic;
+window.copyTxt = copyTxt;
+window.shareTxt = shareTxt;
+window.avatar = avatar;
+window.waLink = waLink;
+window.callBtns = callBtns;
+window.playAud = playAud;
+window.audBtn = audBtn;
+window.recordVoice = recordVoice;
+window.ICONS = ICONS;
+window.todayUI = todayUI;
+window.safeHtml = safeHtml;
+window.initVirtualScroll = initVirtualScroll;
+window.renderMemberList = renderMemberList;
+/* انتخاب عنصری با انتخابگر CSS (همان الگوLines ۲۸۹ pages.js؛ '#nav' هم معتبر است) */
+window.$ = id => document.querySelector(id);
+
+/* ============ Modal / confirm dialogs ============ */
+/* modal(html) — پنجرهٔ شناور بسازید و عنصری برگردانید (حاوی دکمهٔ بستن داخلی ندارد؛ صدا{ZEN} Zenger callee مسئول است) */
+export function modal(html) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.style.position = 'fixed';
+  overlay.style.top = '0'; overlay.style.right = '0'; overlay.style.bottom = '0'; overlay.style.left = '0';
+  overlay.style.background = 'rgba(0,0,0,0.45)';
+  overlay.style.display = 'flex';
+  overlay.style.alignItems = 'center';
+  overlay.style.justifyContent = 'center';
+  overlay.style.zIndex = '2000';
+  overlay.style.padding = '12px';
+  const panel = document.createElement('div');
+  panel.className = 'modal-panel card';
+  panel.style.background = 'var(--bg)';
+  panel.style.borderRadius = '12px';
+  panel.style.padding = '16px';
+  panel.style.maxWidth = '92vw';
+  panel.style.maxHeight = '90vh';
+  panel.style.overflow = 'auto';
+  panel.style.position = 'relative';
+  panel.innerHTML = html;
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+  return { overlay, panel };
+}
+
+/* closeModal(overlay) — حذف پنجرهٔ شناور */
+export function closeModal(overlay) {
+  if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+}
+
+/* confirm2(message, onConfirm) — دیالگ تایید دو دکمه‌ای؛ 콜بک می‌تواند async باشد */
+export function confirm2(message, onConfirm) {
+  const escMsg = esc(String(message ?? 'آیا مطمئن هستید؟'));
+  const { overlay, panel } = modal(
+    '<div style="text-align:center">' +
+    '<p style="margin:0 0 14px;line-height:1.4">' + escMsg + '</p>' +
+    '<div style="display:flex;gap:8px;justify-content:center">' +
+    '<button type="button" class="btn ghost" id="mct-confirm-cancel">لغو</button>' +
+    '<button type="button" class="btn p" id="mct-confirm-ok">تایید</button>' +
+    '</div></div>'
+  );
+  const okBtn = panel.querySelector('#mct-confirm-ok');
+  const cancelBtn = panel.querySelector('#mct-confirm-cancel');
+  const finish = () => closeModal(overlay);
+  okBtn.onclick = async (e) => {
+    e.preventDefault();
+    finish();
+    try { if (typeof onConfirm === 'function') await onConfirm(); } catch (e) { console.error('MCT confirm2 callback:', e); }
+  };
+  cancelBtn.onclick = (e) => {
+    e.preventDefault();
+    finish();
+  };
+  overlay.onclick = (e) => { if (e.target === overlay) { finish(); } };
+  return { overlay, panel };
+}
+
+window.modal = modal;
+window.closeModal = closeModal;
+window.confirm2 = confirm2;

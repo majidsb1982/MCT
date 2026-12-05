@@ -23,7 +23,7 @@ import {
   idbPut,
   idbGet,
   idbDel,
-  Store as StoreModule,
+  StoreModule,
   DEF,
   newId,
 } from './modules/store.js';
@@ -229,12 +229,12 @@ window.Store = {
       return false;
     }
   },
-  reset: () => {
+  reset: async () => {
     const previous = data;
     data = JSON.parse(JSON.stringify(DEF));
     let saved = false;
     try {
-      saved = save() !== false;
+      saved = (await window.Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -244,7 +244,7 @@ window.Store = {
     }
     return true;
   },
-  importObj: input => {
+  importObj: async input => {
     if (
       !input ||
       typeof input !== 'object' ||
@@ -277,43 +277,28 @@ window.Store = {
       if (o[k] != null && !Array.isArray(o[k]))
         throw new Error('ساختار بخش «' + k + '» معتبر نیست');
     for (const k of ['sessions', 'fees', 'doorChecks', 'sessionNotes', 'assignments', 'period'])
-      if (o[k] != null && !isObj(o[k])) throw new Error('ساختار بخش «' + k + '» معتبرistors');
+      if (o[k] != null && !isObj(o[k])) throw new Error('ساختار بخش «' + k + '» معتبر نیست');
+    if (Array.isArray(o.members))
+      o.members.forEach(m => {
+        if (m && typeof m.name === 'string') m.name = m.name.trim();
+        if (m && m.id && ['__proto__', 'prototype', 'constructor'].indexOf(m.id) >= 0)
+          throw new Error('شناسه‌ی «' + m.id + '» برای عضو مجاز نیست');
+      });
+    const previous = data;
     data = o;
-    save();
+    const saved = await window.Store.save();
+    if (saved === false) {
+      data = previous;
+      return false;
+    }
     return true;
   },
   uid: StoreModule.newId,
 };
 
 // ============ Expose UI helpers (globals) ============
-window.debounce = debounce;
-window.toastUx = toastUx;
-window.downloadBlob = downloadBlob;
-window.toLatinDigits = toLatinDigits;
-window.nowHHMM = nowHHMM;
-window.fmtAttTime = fmtAttTime;
-window.safeMedia = safeMedia;
-window.utf8B64 = utf8B64;
-window.b64Utf8 = b64Utf8;
-window.updateAppBadge = updateAppBadge;
-window.toggleFS = toggleFS;
-window.fsOn = fsOn;
-window.fsOff = fsOff;
-window.esc = esc;
-window.escAttr = escAttr;
-window.escJs = escJs;
-window.toast = toast;
-window.celebrate = celebrate;
-window.haptic = haptic;
-window.copyTxt = copyTxt;
-window.shareTxt = shareTxt;
-window.avatar = avatar;
-window.waLink = waLink;
-window.callBtns = callBtns;
-window.playAud = playAud;
-window.audBtn = audBtn;
-window.recordVoice = recordVoice;
-window.ICONS = ICONS;
+// 공급دهی helpers (debounce, toast, esc, playAud, safeMedia, …) توسط js/modules/ui.js
+// (هم‌زمان با core.js لود می‌شود) بر روی window صادر می‌شوند.
 
 // ============ Expose storage helpers ============
 window.encryptData = encryptData;

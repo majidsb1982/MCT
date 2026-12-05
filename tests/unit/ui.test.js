@@ -45,8 +45,10 @@ defineGlobal('window', {
   Blob: class {},
   FileReader: class {},
 });
+/* helpers of ui.js use bare `document` */
+defineGlobal('document', window.document);
 
-const { debounce, toastUx, downloadBlob, toLatinDigits, nowHHMM, fmtAttTime, safeMedia, utf8B64, b64Utf8, esc, escAttr, escJs, toast, celebrate, haptic, copyTxt, shareTxt, avatar, waLink, callBtns, playAud, audBtn, recordVoice, ICONS, todayUI } = await import('../../js/modules/ui.js');
+const { debounce, toastUx, downloadBlob, toLatinDigits, nowHHMM, fmtAttTime, safeMedia, safeHtml, utf8B64, b64Utf8, esc, escAttr, escJs, toast, celebrate, haptic, copyTxt, shareTxt, avatar, waLink, callBtns, playAud, audBtn, recordVoice, ICONS, todayUI } = await import('../../js/modules/ui.js');
 
 test('debounce - returns a function that delays execution', async () => {
   let callCount = 0;

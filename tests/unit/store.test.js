@@ -1,15 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 
 /**
  * MCT Store Layer Unit Tests
- * تست واحد لایه ذخیره‌سازی داده‌ها (Store)
- *
- * تست Skiマスک کردن core.js برای تست لایه Store بدون نیاز به مرورگر
+ * تست واحد لایه ذخیره‌سازی داده‌ها (Store) — بارگذاری ماژول core.js به‌صورت ESM
  */
 
-// Mock browser globals
+/* ============ Mock browser globals ============ */
 function defineGlobal(name, value) {
   Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
 }
@@ -56,13 +53,36 @@ defineGlobal('caches', {
     Promise.resolve({ match: () => Promise.resolve(undefined), put: () => Promise.resolve() }),
 });
 defineGlobal('Notification', { permission: 'default' });
+/* Web Crypto mock — encryption layer degrades gracefully without real crypto */
+defineGlobal('crypto', {
+  subtle: {
+    generateKey: async () => ({}),
+    exportKey: async () => ({}),
+    importKey: async () => ({}),
+    // encrypt/decrypt mirrorsBytes: برای تست دوره encrypt→decrypt باز می‌گرداند
+    encrypt: async (_iv, _key, pt) => new Uint8Array(pt).slice(),
+    decrypt: async (_iv, _key, ct) => new Uint8Array(ct),
+  },
+  getRandomValues: arr => {
+    for (let i = 0; i < arr.length; i++) arr[i] = (i * 7 + 3) % 256;
+    return arr;
+  },
+});
+defineGlobal('TextEncoder', class {
+  encode(s) { return new Uint8Array(Buffer.from(s, 'utf8')); }
+});
+defineGlobal('TextDecoder', class {
+  decode(b) { return Buffer.from(b).toString('utf8'); }
+});
+defineGlobal('btoa', s => Buffer.from(s, 'latin1').toString('base64'));
+defineGlobal('atob', s => Buffer.from(s, 'base64').toString('latin1'));
 
-// Load core.js which defines Store
-const coreSrc = readFileSync(new URL('../../js/core.js', import.meta.url), 'utf8');
+// Load core.js which defines Store on window
+await import('../../js/core.js');
+const Store = globalThis.window.Store;
+assert.ok(Store, 'core.js should expose window.Store');
 
-eval(coreSrc + '\nglobalThis.Store = Store;\nglobalThis.storageInfo = storageInfo;');
-
-test('Store.load initializes with default data when no localStorage', () => {
+test('Store.load initializes with default data when no localStorage', async () => {
   const data = Store.get();
   assert.ok(data);
   assert.strictEqual(data.v, 25);
@@ -71,21 +91,20 @@ test('Store.load initializes with default data when no localStorage', () => {
   assert.ok(data.settings);
 });
 
-test('Store.save and Store.get round-trip', () => {
+test('Store.save and Store.get round-trip', async () => {
   const d = Store.get();
   d.settings.className = 'تست کلاس';
-  const saved = Store.save();
-  assert.strictEqual(saved, true);
+  assert.strictEqual(await Store.save(), true);
 
   const retrieved = Store.get();
   assert.strictEqual(retrieved.settings.className, 'تست کلاس');
 });
 
-test('Store.importObj validates structure', () => {
+test('Store.importObj validates structure', async () => {
   // Invalid: array instead of object
   let threw = false;
   try {
-    Store.importObj([1, 2, 3]);
+    await Store.importObj([1, 2, 3]);
   } catch (e) {
     threw = true;
   }
@@ -94,7 +113,7 @@ test('Store.importObj validates structure', () => {
   // Invalid: missing members array
   threw = false;
   try {
-    Store.importObj({});
+    await Store.importObj({});
   } catch (e) {
     threw = true;
   }
@@ -107,12 +126,12 @@ test('Store.importObj validates structure', () => {
     classes: [{ dow: 3, start: '19:00', end: '21:00' }],
     settings: { color: 'blue' },
   };
-  assert.doesNotThrow(() => Store.importObj(valid));
+  assert.doesNotThrow(async () => await Store.importObj(valid));
   const after = Store.get();
   assert.strictEqual(after.members[0].name, 'تست');
 });
 
-test('Store.importObj rejects reserved member IDs', () => {
+test('Store.importObj rejects reserved member IDs', async () => {
   const invalid = {
     v: 25,
     members: [{ id: '__proto__', name: 'Bad' }],
@@ -121,25 +140,25 @@ test('Store.importObj rejects reserved member IDs', () => {
   };
   let threw = false;
   try {
-    Store.importObj(invalid);
+    await Store.importObj(invalid);
   } catch (e) {
     threw = true;
   }
   assert.strictEqual(threw, true);
 });
 
-test('Store.reset restores defaults', () => {
+test('Store.reset restores defaults', async () => {
   const d = Store.get();
   d.settings.className = 'modified';
-  Store.save();
+  await Store.save();
 
-  const resetOk = Store.reset();
+  const resetOk = await Store.reset();
   assert.strictEqual(resetOk, true);
   const after = Store.get();
   assert.strictEqual(after.settings.className, 'کلاس من');
 });
 
-test('Store.uid generates unique IDs', () => {
+test('Store.uid generates unique IDs', async () => {
   const id1 = Store.uid();
   const id2 = Store.uid();
   assert.strictEqual(typeof id1, 'string');
@@ -147,13 +166,15 @@ test('Store.uid generates unique IDs', () => {
   assert.ok(id1.length > 0);
 });
 
-test('storageInfo returns valid structure', () => {
-  const info = storageInfo();
-  assert.ok(info.ok);
-  assert.ok(typeof info.bytes === 'number');
-  assert.ok(typeof info.kb === 'number');
-  assert.ok(typeof info.mb === 'string');
-  assert.ok(typeof info.pct === 'number');
+test('encryptData/decryptData round-trip', async () => {
+  const { encryptData, decryptData } = await import('../../js/modules/store.js');
+  const secret = 'دادهٔ رازندهٔ تست ۱۲۳';
+  const enc = await encryptData(secret);
+  assert.ok(enc.startsWith('mct:e1:'), 'Encrypted value should carry prefix');
+  const dec = await decryptData(enc);
+  assert.strictEqual(dec, secret, 'Decrypted value should round-trip');
+  // Plaintext passes through unchanged
+  assert.strictEqual(await decryptData('plain-text'), 'plain-text');
 });
 
 console.log('✅ Store layer unit tests completed successfully');

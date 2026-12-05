@@ -3893,9 +3893,9 @@ window.enableNotifs = enableNotifs;
 window.exportICS = exportICS;
 window.shareClassCode = shareClassCode;
 window.scheduleClassNotif = scheduleClassNotif;
-window.pruneSessions = pruneSessions;
-window.storageInfo = storageInfo;
+/* pruneSessions در این نسخه پیاده‌سازی نشده؛ ارجاع به آن در مخزن حذف شده است */
 window.setClassName = setClassName;
+/* storageInfo در این نسخه پیاده‌سازی نشده؛ exposing حذف شد */
 window.addGroup = addGroup;
 window.delGroup = delGroup;
 
