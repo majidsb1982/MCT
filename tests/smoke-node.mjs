@@ -54,7 +54,7 @@ const el = (props = {}) => ({
   get innerHTML() { return props.innerHTML || ''; },
   ...props,
 });
-const themeMeta = el({ setAttribute() {} });;
+const themeMeta = el({ setAttribute() {} });
 const toastEl = el();
 const appEl = el();
 const navEl = el();
