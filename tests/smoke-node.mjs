@@ -54,17 +54,20 @@ const el = (props = {}) => ({
   get innerHTML() { return props.innerHTML || ''; },
   ...props,
 });
-const themeMeta = el({ setAttribute() {} });\nconst toastEl = el();
+const themeMeta = el({ setAttribute() {} });;
+const toastEl = el();
 const appEl = el();
 const navEl = el();
 defineGlobal('document', {
   addEventListener() {}, removeEventListener() {},
   createElement() { return el(); },
   querySelector(s) {
+    if (s === 'meta[name="theme-color"]') return themeMeta;
     const m = String(s).match(/^#([\w-]+)$/);
     return m ? this.getElementById(m[1]) : null;
   },
-  querySelectorAll() { return []; },\n  getElementById(id) {
+  querySelectorAll() { return []; },
+  getElementById(id) {
     if (id === 'app') return appEl;
     if (id === 'toast') return toastEl;
     if (id === 'nav') return navEl;
