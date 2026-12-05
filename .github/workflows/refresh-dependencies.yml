@@ -1,0 +1,40 @@
+name: One-time dependency security refresh
+
+on:
+  push:
+    branches:
+      - fix/ci-and-runtime-stability
+    paths:
+      - .github/dependency-refresh.request
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.1
+      - name: Apply non-breaking security updates
+        run: |
+          if [ ! -f .github/dependency-refresh.request ]; then
+            echo "No dependency refresh requested."
+            exit 0
+          fi
+          npm install --ignore-scripts --save-dev @playwright/test@^1.65.2
+          npm audit fix --ignore-scripts || true
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs -e "const a=require('./npm-audit.json'); console.log('Remaining advisories:', a.metadata?.vulnerabilities || {});"
+          git rm .github/dependency-refresh.request
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "fix: update vulnerable development dependencies"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
