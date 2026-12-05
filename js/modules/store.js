@@ -88,7 +88,6 @@ function newId() {
  * State migration pipeline description
  * Runs from version 4 to version 25 (21 steps)
  * Each migration adds new fields with defaults, preserving existing data
- * Migration chain ensures older data files are upgraded on load
  *
  * Migration steps (v4 → v25):
  * v4: phone → phones array conversion
@@ -111,4 +110,136 @@ function newId() {
  * v25: tasks array initialization
  */
 
-export { STORAGE_KEYS, DEFAULT_STATE, newId };
+/* ============ Encryption (AES-GCM, Web Crypto) ============ */
+/* رمزنگاری داده‌های localStorage با کلیدی که در همان دستگاه نگهداری می‌شود. */
+/* در عدم دسترسی به Web Crypto، داده‌های ساده (plaintext) ذخیره می‌شوند. */
+const ENC_PREFIX = 'mct:e1:';
+const IV_LEN = 12;
+
+function b64Encode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64Decode(str) {
+  const bin = atob(String(str).replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/* تضمین وجود کلید رمزنگاری؛ کلید در localStorage به صورت JWK نگهداری می‌شود. */
+async function ensureEncKey() {
+  if (!crypto || !crypto.subtle) return null;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.ENCRYPTION_KEY);
+    if (stored) {
+      const jwk = JSON.parse(stored);
+      return await crypto.subtle.importKey('jwk', jwk, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    const jwk = await crypto.subtle.exportKey('jwk', key);
+    localStorage.setItem(STORAGE_KEYS.ENCRYPTION_KEY, JSON.stringify(jwk));
+    return key;
+  } catch (e) {
+    console.error('MCT: encryption key setup failed', e);
+    return null;
+  }
+}
+
+/* رمزنگاری رشته؛ برمی‌گرداند پیشوند‌دار base64 یا همان ورودی در عدم امکان رمزنگاری */
+async function encryptData(raw) {
+  const s = String(raw ?? '');
+  const key = await ensureEncKey();
+  if (!key) return s;
+  try {
+    const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(s));
+    return ENC_PREFIX + b64Encode(iv) + '.' + b64Encode(new Uint8Array(ct));
+  } catch (e) {
+    console.error('MCT: encrypt failed', e);
+    return s;
+  }
+}
+
+/* رمزگشایی؛ ورودی‌های ساده (بدون پیشوند) همان‌طور برگردانده می‌شوند */
+async function decryptData(enc) {
+  const s = String(enc ?? '');
+  if (!s.startsWith(ENC_PREFIX)) return s;
+  const key = await ensureEncKey();
+  if (!key) return s;
+  try {
+    const parts = s.slice(ENC_PREFIX.length).split('.');
+    if (parts.length !== 2) throw new Error('فرمت رمزنگاریدهی نامعتبر');
+    const iv = b64Decode(parts[0]);
+    const ct = b64Decode(parts[1]);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    return new TextDecoder().decode(pt);
+  } catch (e) {
+    console.error('MCT: decrypt failed', e);
+    return s;
+  }
+}
+
+/* ============ IndexedDB layer for media (photos/voice) ============ */
+const IDB_NAME = 'MCT';
+const IDB_VERSION = 1;
+const IDB_STORE = 'media';
+let idbDbPromise = null;
+
+function openIDB() {
+  if (idbDbPromise) return idbDbPromise;
+  if (!indexedDB) {
+    idbDbPromise = Promise.reject(new Error('IndexedDB در دسترس نیست'));
+    return idbDbPromise;
+  }
+  idbDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return idbDbPromise;
+}
+
+async function idbPut(id, value) {
+  const db = await openIDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const r = store.put({ id, value });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbGet(id) {
+  const db = await openIDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const store = tx.objectStore(IDB_STORE);
+    const r = store.get(id);
+    r.onsuccess = () => resolve(r.result ? r.result.value : undefined);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbDel(id) {
+  const db = await openIDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const r = store.delete(id);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+/* Re-export shape expected by core.js */
+export const DEF = DEFAULT_STATE;
+export const StoreModule = { DEF: DEFAULT_STATE, newId };
+
+export { STORAGE_KEYS, DEFAULT_STATE, newId, encryptData, decryptData, ensureEncKey, openIDB, idbPut, idbGet, idbDel };

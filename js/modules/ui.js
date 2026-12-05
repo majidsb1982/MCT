@@ -1,15 +1,24 @@
 /**
  * MCT UI Module — رابط‌های کاربری و ابزارهای کمکی
  * UI utility functions for the My-Class-Track PWA application.
+ * All helpers are exported AND attached to `window` so classic scripts (pages.js, features.js, app.js)
+ * can use them regardless of module loading order.
  */
 
+let _toastT = null;
 
 /*
- * Today date in Jalali format
+ * Today date in Jalali format (falls back to Gregorian if calendar not yet loaded)
  * @returns {{jy: number, jm: number, jd: number}} Year, month, day
  */
 export const todayUI = () => {
   const d = new Date();
+  try {
+    if (window.Jalali && typeof window.Jalali.toJ === 'function') {
+      const j = window.Jalali.toJ(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      return { jy: j.jy, jm: j.jm, jd: j.jd };
+    }
+  } catch (e) {}
   return { jy: d.getFullYear(), jm: d.getMonth() + 1, jd: d.getDate() };
 };
 
@@ -140,18 +149,29 @@ export function fsOff() {
 
 /* HTML escaping */
 export function esc(s) {
-  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 export function escAttr(s) {
-  return String(s ?? '').replace(/[&<>"/]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return String(s ?? '').replace(/[&<>"/']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 export function escJs(s) {
   return String(s ?? '').replace(/[\\"'`\n\r\t]/g, c => ({ '\\': '\\\\', '"': '\\"', "'": "\\'", '`': '\\`', '\n': '\\n', '\r': '\\r', '\t': '\\t' }[c]));
 }
 
+/* safeHtml — keeps a small whitelist of tags (b, i, u, br, strong, em), strips everything else but keeps text */
+const SAFE_TAGS = /^(b|i|u|br|strong|em)$/;
+export function safeHtml(html) {
+  if (html == null) return '';
+  return String(html).replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (m, tag) => {
+    const t = tag.toLowerCase();
+    return SAFE_TAGS.test(t) ? m : '';
+  });
+}
+
 /* toast function using #toast element */
 export function toast(m) {
   const t = document.querySelector('#toast');
+  if (!t) return;
   t.className = 'toast';
   t.innerHTML = esc(m);
   t.classList.add('show');
@@ -162,8 +182,9 @@ export function toast(m) {
 /* celebrate with vibration */
 export function celebrate(m) {
   const t = document.querySelector('#toast');
+  if (!t) return;
   t.className = 'toast celebrate';
-  t.innerHTML = m;
+  t.innerHTML = esc(m);
   t.classList.add('show');
   if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
   clearTimeout(t._x);
@@ -185,7 +206,7 @@ export function _cp(t) {
   const a = document.createElement('textarea');
   a.value = t;
   document.body.appendChild(a);
-  a.select();
+  try { a.select(); } catch (e) {}
   try { document.execCommand('copy'); toast('✅ کپی شد'); } catch (e) { toast('کپی ناموفق'); }
   a.remove();
 }
@@ -363,4 +384,38 @@ export function renderMemberList(el, members, key, sessionData) {
   }
 }
 
-// ============ Export today (from calendar.js re-export) ============
+// ============ Attach all helpers to window for classic-script consumers ============
+window.debounce = debounce;
+window.toastUx = toastUx;
+window.downloadBlob = downloadBlob;
+window.toLatinDigits = toLatinDigits;
+window.nowHHMM = nowHHMM;
+window.fmtAttTime = fmtAttTime;
+window.safeMedia = safeMedia;
+window.utf8B64 = utf8B64;
+window.b64Utf8 = b64Utf8;
+window.updateAppBadge = updateAppBadge;
+window.toggleFS = toggleFS;
+window.fsOn = fsOn;
+window.fsOff = fsOff;
+window.esc = esc;
+window.escAttr = escAttr;
+window.escJs = escJs;
+window.toast = toast;
+window.celebrate = celebrate;
+window.haptic = haptic;
+window.copyTxt = copyTxt;
+window.shareTxt = shareTxt;
+window.avatar = avatar;
+window.waLink = waLink;
+window.callBtns = callBtns;
+window.playAud = playAud;
+window.audBtn = audBtn;
+window.recordVoice = recordVoice;
+window.ICONS = ICONS;
+window.todayUI = todayUI;
+window.safeHtml = safeHtml;
+window.initVirtualScroll = initVirtualScroll;
+window.renderMemberList = renderMemberList;
+/* انتخاب عنصری با انتخابگر CSS (همان الگوLines ۲۸۹ pages.js؛ '#nav' هم معتبر است) */
+window.$ = id => document.querySelector(id);
