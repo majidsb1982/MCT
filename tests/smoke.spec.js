@@ -1960,3 +1960,27 @@ test('v130: attendance page offers a quick add-member button', async ({ page }) 
   await page.locator('#fCancel').click();
   await expect(page.locator('#fSave')).toHaveCount(0);
 });
+
+test('login must not succeed when asynchronous persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const outcome = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = true;
+    data.currentUserId = null;
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      const result = await loginUser('u-admin', '0000');
+      return {
+        result,
+        currentUserId: Store.get().currentUserId,
+        legacyPinPreserved: Store.get().users[0].pin === '0000',
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(outcome.result).toBe(false);
+  expect(outcome.currentUserId).toBeNull();
+  expect(outcome.legacyPinPreserved).toBeTruthy();
+});
