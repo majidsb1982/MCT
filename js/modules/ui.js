@@ -484,6 +484,8 @@ export function confirm2(message, onConfirm) {
   return { overlay, panel };
 }
 
-window.modal = modal;
-window.closeModal = closeModal;
-window.confirm2 = confirm2;
+if (typeof window !== 'undefined') {
+  window.modal = modal;
+  window.closeModal = closeModal;
+  window.confirm2 = confirm2;
+}
