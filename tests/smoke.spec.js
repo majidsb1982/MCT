@@ -1984,3 +1984,27 @@ test('login must not succeed when asynchronous persistence fails', async ({ page
   expect(outcome.currentUserId).toBeNull();
   expect(outcome.legacyPinPreserved).toBeTruthy();
 });
+
+test('message templates stay open and unchanged when async save fails', async ({ page }) => {
+  await page.goto('/');
+  const outcome = await page.evaluate(async () => {
+    const originalSave = Store.save;
+    const before = JSON.stringify(Store.get().settings.msgTemplates || {});
+    Store.save = async () => false;
+    try {
+      editTemplates();
+      document.querySelector('#tplA').value = 'این تغییر نباید ذخیره شود';
+      document.querySelector('#tplS').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      return {
+        modalOpen: !!document.querySelector('#tplS'),
+        templates: JSON.stringify(Store.get().settings.msgTemplates || {}),
+        before,
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(outcome.modalOpen).toBeTruthy();
+  expect(outcome.templates).toBe(outcome.before);
+});
