@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.env.MCT_ROOT || new URL('../', import.meta.url).pathname;
-let errors = [];
+let errors = [];\nconst runtimeErrors = [];\nconst originalWarn = console.warn.bind(console);\nconst originalError = console.error.bind(console);\nconsole.warn = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalWarn(...args); };\nconsole.error = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalError(...args); };
 
 function defineGlobal(name, value) {
   Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
@@ -49,7 +49,7 @@ const el = (props = {}) => ({
   get innerHTML() { return props.innerHTML || ''; },
   ...props,
 });
-const toastEl = el();
+const themeMeta = el({ setAttribute() {} });\nconst toastEl = el();
 const appEl = el();
 const navEl = el();
 defineGlobal('document', {
@@ -59,7 +59,7 @@ defineGlobal('document', {
     const m = String(s).match(/^#([\w-]+)$/);
     return m ? this.getElementById(m[1]) : null;
   },
-  getElementById(id) {
+  querySelectorAll() { return []; },\n  getElementById(id) {
     if (id === 'app') return appEl;
     if (id === 'toast') return toastEl;
     if (id === 'nav') return navEl;
