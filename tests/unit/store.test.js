@@ -218,4 +218,42 @@ test('encryptData/decryptData round-trip', async () => {
   assert.strictEqual(await decryptData('plain-text'), 'plain-text');
 });
 
+test('queued save snapshots reflect rollback from an earlier failed write', async () => {
+  const d = Store.get();
+  const previousName = d.settings.className;
+  const previousTheme = d.settings.theme;
+  const originalSetItem = localStorage.setItem;
+  let failNextDataWrite = true;
+  localStorage.setItem = function (key, value) {
+    if (key === 'mct:data' && failNextDataWrite) {
+      failNextDataWrite = false;
+      throw new Error('simulated storage quota failure');
+    }
+    return originalSetItem.call(this, key, value);
+  };
+
+  try {
+    d.settings.className = 'تغییر ناموفق';
+    const firstSave = Store.save().then(saved => {
+      if (!saved) d.settings.className = previousName;
+      return saved;
+    });
+    d.settings.theme = 'dark';
+    const secondSave = Store.save();
+
+    const [firstResult, secondResult] = await Promise.all([firstSave, secondSave]);
+    assert.strictEqual(firstResult, false);
+    assert.strictEqual(secondResult, true);
+
+    const { decryptData } = await import('../../js/modules/store.js');
+    const persisted = JSON.parse(await decryptData(localStorage.getItem('mct:data')));
+    assert.strictEqual(persisted.settings.className, previousName);
+    assert.strictEqual(persisted.settings.theme, 'dark');
+  } finally {
+    localStorage.setItem = originalSetItem;
+    d.settings.className = previousName;
+    d.settings.theme = previousTheme;
+  }
+});
+
 console.log('✅ Store layer unit tests completed successfully');
