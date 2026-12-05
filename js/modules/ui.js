@@ -385,40 +385,44 @@ export function renderMemberList(el, members, key, sessionData) {
 }
 
 // ============ Attach all helpers to window for classic-script consumers ============
-window.debounce = debounce;
-window.toastUx = toastUx;
-window.downloadBlob = downloadBlob;
-window.toLatinDigits = toLatinDigits;
-window.nowHHMM = nowHHMM;
-window.fmtAttTime = fmtAttTime;
-window.safeMedia = safeMedia;
-window.utf8B64 = utf8B64;
-window.b64Utf8 = b64Utf8;
-window.updateAppBadge = updateAppBadge;
-window.toggleFS = toggleFS;
-window.fsOn = fsOn;
-window.fsOff = fsOff;
-window.esc = esc;
-window.escAttr = escAttr;
-window.escJs = escJs;
-window.toast = toast;
-window.celebrate = celebrate;
-window.haptic = haptic;
-window.copyTxt = copyTxt;
-window.shareTxt = shareTxt;
-window.avatar = avatar;
-window.waLink = waLink;
-window.callBtns = callBtns;
-window.playAud = playAud;
-window.audBtn = audBtn;
-window.recordVoice = recordVoice;
-window.ICONS = ICONS;
-window.todayUI = todayUI;
-window.safeHtml = safeHtml;
-window.initVirtualScroll = initVirtualScroll;
-window.renderMemberList = renderMemberList;
-/* انتخاب عنصری با انتخابگر CSS (همان الگوLines ۲۸۹ pages.js؛ '#nav' هم معتبر است) */
-window.$ = id => document.querySelector(id);
+if (typeof window !== 'undefined') {
+  window.debounce = debounce;
+  window.toastUx = toastUx;
+  window.downloadBlob = downloadBlob;
+  window.toLatinDigits = toLatinDigits;
+  window.nowHHMM = nowHHMM;
+  window.fmtAttTime = fmtAttTime;
+  window.safeMedia = safeMedia;
+  window.utf8B64 = utf8B64;
+  window.b64Utf8 = b64Utf8;
+  window.updateAppBadge = updateAppBadge;
+  window.toggleFS = toggleFS;
+  window.fsOn = fsOn;
+  window.fsOff = fsOff;
+  window.esc = esc;
+  window.escAttr = escAttr;
+  window.escJs = escJs;
+  window.toast = toast;
+  window.celebrate = celebrate;
+  window.haptic = haptic;
+  window.copyTxt = copyTxt;
+  window.shareTxt = shareTxt;
+  window.avatar = avatar;
+  window.waLink = waLink;
+  window.callBtns = callBtns;
+  window.playAud = playAud;
+  window.audBtn = audBtn;
+  window.recordVoice = recordVoice;
+  window.ICONS = ICONS;
+  window.todayUI = todayUI;
+  window.safeHtml = safeHtml;
+  window.initVirtualScroll = initVirtualScroll;
+  window.renderMemberList = renderMemberList;
+  /* انتخاب عنصری با انتخابگر CSS (همان الگوLines ۲۸۹ pages.js؛ '#nav' هم معتبر است) */
+  window.$ = id => document.querySelector(id);
+
+
+}
 
 /* ============ Modal / confirm dialogs ============ */
 /* modal(html) — پنجرهٔ شناور بسازید و عنصری برگردانید (حاوی دکمهٔ بستن داخلی ندارد؛ صدا{ZEN} Zenger callee مسئول است) */
