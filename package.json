@@ -22,7 +22,7 @@
     "prepare": "husky install"
   },
   "devDependencies": {
-    "@playwright/test": "1.55.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.18.0",
@@ -32,8 +32,8 @@
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.22.1"
