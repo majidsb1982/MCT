@@ -28,11 +28,11 @@ for (const item of staticPaths) {
 }
 
 const sw = await readFile(path.join(out, 'sw.js'), 'utf8');
-const cacheMatch = sw.match(/const\\s+A\\s*=\\s*(\\[[\\s\\S]*?\\])\\s*;/);
+const cacheMatch = sw.match(/const\s+A\s*=\s*(\[[\s\S]*?\])\s*;/);
 if (!cacheMatch) throw new Error('Could not read the service-worker offline asset list');
 const cacheAssets = JSON.parse(cacheMatch[1]);
 for (const asset of cacheAssets) {
-  const clean = String(asset).replace(/^\\.\\//, '').split('?')[0];
+  const clean = String(asset).replace(/^\.\//, '').split('?')[0];
   const target = path.join(out, clean);
   try {
     await stat(target);
@@ -47,7 +47,7 @@ for (const asset of ['js/modules/ui.js', 'js/modules/schedule.js', 'js/core.js',
 }
 const manifest = JSON.parse(await readFile(path.join(out, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) {
-  const clean = String(icon.src || '').replace(/^\\.\\//, '').split('?')[0];
+  const clean = String(icon.src || '').replace(/^\.\//, '').split('?')[0];
   if (!clean) continue;
   try {
     await stat(path.join(out, clean));
