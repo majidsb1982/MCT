@@ -42,9 +42,11 @@ for (const asset of cacheAssets) {
 }
 
 const html = await readFile(path.join(out, 'index.html'), 'utf8');
-for (const asset of ['js/modules/ui.js', 'js/modules/schedule.js', 'js/core.js', 'js/pages.js', 'js/features.js', 'js/app.js']) {
+for (const asset of ['js/modules/ui.js', 'js/core.js', 'js/pages.js', 'js/features.js', 'js/app.js']) {
   if (!html.includes(asset)) throw new Error('Missing runtime script reference in index.html: ' + asset);
 }
+const coreSource = await readFile(path.join(out, 'js/core.js'), 'utf8');
+if (!coreSource.includes("./modules/schedule.js")) throw new Error('Core does not import the schedule helper');
 const manifest = JSON.parse(await readFile(path.join(out, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) {
   const clean = String(icon.src || '').replace(/^\.\//, '').split('?')[0];
