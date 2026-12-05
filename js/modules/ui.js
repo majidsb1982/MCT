@@ -162,9 +162,11 @@ export function escJs(s) {
 const SAFE_TAGS = /^(b|i|u|br|strong|em)$/;
 export function safeHtml(html) {
   if (html == null) return '';
-  return String(html).replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (m, tag) => {
+  return String(html).replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (match, tag) => {
     const t = tag.toLowerCase();
-    return SAFE_TAGS.test(t) ? m : '';
+    if (!SAFE_TAGS.test(t)) return '';
+    if (t === 'br') return /^<\//.test(match) ? '' : '<br>';
+    return /^<\//.test(match) ? '</' + t + '>' : '<' + t + '>';
   });
 }
 
