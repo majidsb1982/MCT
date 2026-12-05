@@ -691,12 +691,24 @@ function editTemplates() {
   $('#tplC', o).onclick = () => o.remove();
   $('#tplS', o).onclick = async () => {
     const d = Store.get();
+    const previous = d.settings.msgTemplates;
     d.settings.msgTemplates = {
       attend: $('#tplA', o).value,
       fee: $('#tplF', o).value,
       hami: $('#tplH', o).value,
     };
-    Store.save();
+    let saved = false;
+    try {
+      saved = (await Store.save()) !== false;
+    } catch (e) {
+      saved = false;
+    }
+    if (!saved) {
+      if (previous === undefined) delete d.settings.msgTemplates;
+      else d.settings.msgTemplates = previous;
+      toast('⚠️ الگوها ذخیره نشد؛ مقادیر قبلی حفظ شدند');
+      return;
+    }
     o.remove();
     toast('✅ الگوها ذخیره شد');
     logActivity('ویرایش الگوهای پیام');
