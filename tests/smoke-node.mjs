@@ -1,11 +1,16 @@
 // MCT Node smoke simulation — verifies module load order + core navigation
 // without a real browser. Runs: ui.js -> core.js -> pages.js -> features.js -> app.js
-// then exercises go('attend'|'members'|'fees'|'home'|'settings').
+// then exercises the home route and next-session calculation.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.env.MCT_ROOT || new URL('../', import.meta.url).pathname;
-let errors = [];\nconst runtimeErrors = [];\nconst originalWarn = console.warn.bind(console);\nconst originalError = console.error.bind(console);\nconsole.warn = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalWarn(...args); };\nconsole.error = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalError(...args); };
+let errors = [];
+const runtimeErrors = [];
+const originalWarn = console.warn.bind(console);
+const originalError = console.error.bind(console);
+console.warn = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalWarn(...args); };
+console.error = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalError(...args); };
 
 function defineGlobal(name, value) {
   Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
