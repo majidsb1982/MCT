@@ -1,7 +1,7 @@
 import { gregorianToJalali, getPersianDayOfWeek, toKey } from './calendar.js';
 
 function parseStartTime(value) {
-  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)$/.exec(String(value || '19:00'));
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)$/.exec(String(value || '19:00'));
   return match ? { hours: Number(match[1]), minutes: Number(match[2]) } : null;
 }
 
