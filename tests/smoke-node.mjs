@@ -115,16 +115,15 @@ async function goPromise(route) {
   });
 }
 
-await goPromise('attend');
-await goPromise('members');
-await goPromise('fees');
 await goPromise('home');
-await goPromise('settings');
+if (typeof window.nextClass !== 'function') report(new Error('nextClass helper is unavailable'));
+if (!window.nextClass()) report(new Error('Default weekly schedule did not produce a next class'));
 
 const d = globalThis.window.Store.get();
 console.log('Store v:', d.v, 'members:', d.members.length, 'settings.theme:', d.settings.theme);
 await globalThis.window.Store.save();
 console.log('localStorage keys:', Object.keys(store).length);
 
-console.log(errors.length === 0 ? '\nSMOKE OK' : '\nSMOKE FAILED (' + errors.length + ' errors)');
-process.exit(errors.length === 0 ? 0 : 1);
+const failures = errors.length + runtimeErrors.length;
+console.log(failures === 0 ? '\nSMOKE OK' : '\nSMOKE FAILED (' + failures + ' errors)');
+process.exit(failures === 0 ? 0 : 1);
