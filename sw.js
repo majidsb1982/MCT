@@ -1,5 +1,5 @@
-const C="mct-v131";
-const A=["./","./index.html","./css/fonts.css?v=131","./fonts/Vazirmatn-var.woff2","./css/app.css?v=131","./js/vendor/qrcode.js?v=131","./js/core.js?v=131","./js/pages.js?v=131","./js/features.js?v=131","./js/app.js?v=131","./manifest.webmanifest","./icon.svg","./icon-192.svg","./icon-512.svg","./icons/maskable-512.png"];
+const C="mct-v132";
+const A=["./","./index.html","./css/fonts.css?v=132","./fonts/Vazirmatn-var.woff2","./css/app.css?v=132","./js/vendor/qrcode.js?v=132","./js/modules/calendar.js?v=132","./js/modules/store.js?v=132","./js/modules/ui.js?v=132","./js/modules/schedule.js?v=132","./js/core.js?v=132","./js/pages.js?v=132","./js/features.js?v=132","./js/app.js?v=132","./manifest.webmanifest","./icon.svg","./icon-192.svg","./icon-512.svg","./icons/maskable-512.png"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(C).then(cache=>cache.addAll(A)).then(()=>self.skipWaiting()));
 });
