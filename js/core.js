@@ -284,8 +284,13 @@ window.Store = {
         if (m && m.id && ['__proto__', 'prototype', 'constructor'].indexOf(m.id) >= 0)
           throw new Error('شناسه‌ی «' + m.id + '» برای عضو مجاز نیست');
       });
+    const previous = data;
     data = o;
-    await window.Store.save();
+    const saved = await window.Store.save();
+    if (saved === false) {
+      data = previous;
+      return false;
+    }
     return true;
   },
   uid: StoreModule.newId,

@@ -419,3 +419,67 @@ window.initVirtualScroll = initVirtualScroll;
 window.renderMemberList = renderMemberList;
 /* انتخاب عنصری با انتخابگر CSS (همان الگوLines ۲۸۹ pages.js؛ '#nav' هم معتبر است) */
 window.$ = id => document.querySelector(id);
+
+/* ============ Modal / confirm dialogs ============ */
+/* modal(html) — پنجرهٔ شناور بسازید و عنصری برگردانید (حاوی دکمهٔ بستن داخلی ندارد؛ صدا{ZEN} Zenger callee مسئول است) */
+export function modal(html) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.style.position = 'fixed';
+  overlay.style.top = '0'; overlay.style.right = '0'; overlay.style.bottom = '0'; overlay.style.left = '0';
+  overlay.style.background = 'rgba(0,0,0,0.45)';
+  overlay.style.display = 'flex';
+  overlay.style.alignItems = 'center';
+  overlay.style.justifyContent = 'center';
+  overlay.style.zIndex = '2000';
+  overlay.style.padding = '12px';
+  const panel = document.createElement('div');
+  panel.className = 'modal-panel card';
+  panel.style.background = 'var(--bg)';
+  panel.style.borderRadius = '12px';
+  panel.style.padding = '16px';
+  panel.style.maxWidth = '92vw';
+  panel.style.maxHeight = '90vh';
+  panel.style.overflow = 'auto';
+  panel.style.position = 'relative';
+  panel.innerHTML = html;
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+  return { overlay, panel };
+}
+
+/* closeModal(overlay) — حذف پنجرهٔ شناور */
+export function closeModal(overlay) {
+  if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+}
+
+/* confirm2(message, onConfirm) — دیالگ تایید دو دکمه‌ای؛ 콜بک می‌تواند async باشد */
+export function confirm2(message, onConfirm) {
+  const escMsg = esc(String(message ?? 'آیا مطمئن هستید؟'));
+  const { overlay, panel } = modal(
+    '<div style="text-align:center">' +
+    '<p style="margin:0 0 14px;line-height:1.4">' + escMsg + '</p>' +
+    '<div style="display:flex;gap:8px;justify-content:center">' +
+    '<button type="button" class="btn ghost" id="mct-confirm-cancel">لغو</button>' +
+    '<button type="button" class="btn p" id="mct-confirm-ok">تایید</button>' +
+    '</div></div>'
+  );
+  const okBtn = panel.querySelector('#mct-confirm-ok');
+  const cancelBtn = panel.querySelector('#mct-confirm-cancel');
+  const finish = () => closeModal(overlay);
+  okBtn.onclick = async (e) => {
+    e.preventDefault();
+    finish();
+    try { if (typeof onConfirm === 'function') await onConfirm(); } catch (e) { console.error('MCT confirm2 callback:', e); }
+  };
+  cancelBtn.onclick = (e) => {
+    e.preventDefault();
+    finish();
+  };
+  overlay.onclick = (e) => { if (e.target === overlay) { finish(); } };
+  return { overlay, panel };
+}
+
+window.modal = modal;
+window.closeModal = closeModal;
+window.confirm2 = confirm2;

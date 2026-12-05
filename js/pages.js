@@ -3415,16 +3415,18 @@ function restore(inp) {
     }
     confirm2(
       'بازیابی، داده‌های فعلی این برنامه را با اطلاعات فایل جایگزین می‌کند. قبل از ادامه مطمئن شوید از اطلاعات فعلی نسخه پشتیبان دارید. ادامه می‌دهید؟',
-      () => {
+      async () => {
         try {
-          Store.importObj(parsed);
-          applyTheme();
-          applyColor();
-          applyFS();
-          route = 'home';
-          resetUI();
-          render();
-          toast('✅ بازیابی انجام شد');
+          const ok = await Store.importObj(parsed);
+          if (ok !== false) {
+            applyTheme();
+            applyColor();
+            applyFS();
+            route = 'home';
+            resetUI();
+            render();
+            toast('✅ بازیابی انجام شد');
+          }
         } catch (e) {
           toast('⚠️ ' + (e && e.message ? e.message : 'بازیابی انجام نشد؛ داده فعلی حفظ شد'));
         }
