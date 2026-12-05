@@ -198,8 +198,9 @@ export function haptic(ms) {
 
 /* Copy text to clipboard */
 export function copyTxt(t) {
-  if (navigator.clipboard && navigator.clipboard.writeText)
-    navigator.clipboard.writeText(t).then(() => toast('✅ کپی شد')).catch(() => _cp(t));
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  if (nav.clipboard && nav.clipboard.writeText)
+    nav.clipboard.writeText(t).then(() => toast('✅ کپی شد')).catch(() => _cp(t));
   else _cp(t);
 }
 export function _cp(t) {
@@ -213,7 +214,8 @@ export function _cp(t) {
 
 /* Share text */
 export function shareTxt(t) {
-  if (navigator.share) navigator.share({ text: t }).catch(() => { });
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  if (nav.share) nav.share({ text: t }).catch(() => { });
   else copyTxt(t);
 }
 
