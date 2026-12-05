@@ -159,7 +159,7 @@ function periodForm() {
       '<div class="row" style="margin-top:12px"><button class="btn p" style="flex:1" id="perSave">💾 ذخیره</button><button class="btn ghost" id="perCl">انصراف</button></div>'
   );
   $('#perCl', o).onclick = () => o.remove();
-  $('#perSave', o).onclick = () => {
+  $('#perSave', o).onclick = async () => {
     const pick = id => [...o.querySelectorAll('#' + id + ' option:checked')].map(x => x.value);
     const hadPeriod = Object.prototype.hasOwnProperty.call(d, 'period');
     const previousPeriod = hadPeriod ? JSON.parse(JSON.stringify(d.period)) : null;
@@ -187,7 +187,7 @@ function periodForm() {
     });
     let saved = false;
     try {
-      saved = Store.save() !== false;
+      saved = (await Store.save()) !== false;
     } catch (e) {
       saved = false;
     }
@@ -286,7 +286,7 @@ function doorState() {
   if (!d.doorChecks[k]) d.doorChecks[k] = {};
   return d.doorChecks[k];
 }
-function changeDoorCheck(min) {
+async function changeDoorCheck(min) {
   const d = Store.get(),
     key = doorKey(),
     field = String(min);
@@ -312,8 +312,8 @@ function changeDoorCheck(min) {
   }
   return !!d.doorChecks[key][field];
 }
-function toggleDoorCheck(min) {
-  const checked = changeDoorCheck(min);
+async function toggleDoorCheck(min) {
+  const checked = await changeDoorCheck(min);
   if (checked === null) return;
   if (route === 'entry') renderEntry();
   else render();
@@ -689,7 +689,7 @@ function editTemplates() {
       '<div class="row" style="margin-top:10px"><button class="btn p" style="flex:1" id="tplS">💾 ذخیره</button><button class="btn ghost" id="tplC">انصراف</button></div>'
   );
   $('#tplC', o).onclick = () => o.remove();
-  $('#tplS', o).onclick = () => {
+  $('#tplS', o).onclick = async () => {
     const d = Store.get();
     d.settings.msgTemplates = {
       attend: $('#tplA', o).value,
@@ -702,7 +702,7 @@ function editTemplates() {
     logActivity('ویرایش الگوهای پیام');
   };
 }
-function toggleAutoTheme() {
+async function toggleAutoTheme() {
   const d = Store.get(),
     previous = !!d.settings.autoTheme,
     previousTheme = d.settings.theme;
@@ -1346,11 +1346,10 @@ function wireHomeSplit() {
 }
 
 /* ============ v15: پیشرفته ============ */
-function togglePin(id) {
+async function togglePin(id) {
   /* v129: یک مسیر واحد سنجاق — همان togglePinMember که هر دو آرایه را هم‌گام نگه می‌دارد */
   if (typeof togglePinMember === 'function') {
-    togglePinMember(id);
-    return;
+    return togglePinMember(id);
   }
   const d = Store.get(),
     hadPinned = Array.isArray(d.pinned),
@@ -1417,7 +1416,7 @@ function copyPrevSession() {
     toast('جلسه قبلی برای کپی نیست');
     return;
   }
-  confirm2('وضعیت حضور جلسه قبل روی این جلسه کپی شود؟ (فقط خانه‌های خالی پر می‌شوند)', () => {
+  confirm2('وضعیت حضور جلسه قبل روی این جلسه کپی شود؟ (فقط خانه‌های خالی پر می‌شوند)', async () => {
     const hadTarget = Object.prototype.hasOwnProperty.call(d.sessions, cur);
     const previousTarget = hadTarget ? JSON.parse(JSON.stringify(d.sessions[cur])) : null;
     d.sessions[cur] = d.sessions[cur] || {};
@@ -1448,7 +1447,7 @@ function copyPrevSession() {
     render();
   });
 }
-function saveSessionNote() {
+async function saveSessionNote() {
   const d = Store.get();
   const key = sessionSel() || curKey();
   if (!key) return;
@@ -1516,7 +1515,7 @@ function transferMyTasks(kind) {
       '<div class="row" style="margin-top:12px"><button class="btn p" style="flex:1" id="trGo">انتقال</button><button class="btn ghost" id="trCl">انصراف</button></div>'
   );
   $('#trCl', o).onclick = () => o.remove();
-  $('#trGo', o).onclick = () => {
+  $('#trGo', o).onclick = async () => {
     const to = $('#trTo', o).value;
     const me = myAssigneeId();
     let n = 0;
@@ -1741,7 +1740,7 @@ function reassignMember(kind, mid) {
       '<div class="row" style="margin-top:12px"><button class="btn p" style="flex:1" id="raOk">تأیید</button><button class="btn ghost" id="raCl">انصراف</button></div>'
   );
   $('#raCl', o).onclick = () => o.remove();
-  $('#raOk', o).onclick = () => {
+  $('#raOk', o).onclick = async () => {
     const v = $('#raSel', o).value;
     const had = Object.prototype.hasOwnProperty.call(map, mid),
       previous = map[mid];
@@ -2004,7 +2003,7 @@ function clearBatch() {
   window._batchSel = new Set();
   render();
 }
-function batchSetAtt(st) {
+async function batchSetAtt(st) {
   if (!window._batchSel.size) {
     toast('کسی انتخاب نشده');
     return;
@@ -2261,7 +2260,7 @@ function compactSyncExport() {
       '<h3 style="font-weight:800">وارد کردن همگام</h3><textarea rows="6" id="syncIn" placeholder="کد را بچسبانید"></textarea>' +
         '<button class="btn p" style="width:100%;margin-top:8px" id="syGo">ادغام</button>'
     );
-    $('#syGo', o2).onclick = () => {
+    $('#syGo', o2).onclick = async () => {
       let d = null,
         snapshot = null,
         committed = false;
@@ -2458,7 +2457,7 @@ function requirePerm(perm, msg) {
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
 }
-function logoutUser() {
+async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
   d.currentUserId = null;
@@ -2783,7 +2782,7 @@ function delUser(id) {
     toast('حداقل یک کاربر لازم است');
     return;
   }
-  confirm2('این کاربر حذف شود؟', () => {
+  confirm2('این کاربر حذف شود؟', async () => {
     const previousUsers = d.users.map(u => Object.assign({}, u)),
       previousCurrent = d.currentUserId;
     d.users = d.users.filter(x => x.id !== id);
@@ -2978,7 +2977,7 @@ function supporterName(m) {
   const s = Store.get().members.find(x => x.id === m.supporterId);
   return s ? s.name : '';
 }
-function togglePrivacyMode() {
+async function togglePrivacyMode() {
   const d = Store.get(),
     previous = !!d.settings.privacyMode;
   d.settings.privacyMode = !previous;
@@ -3549,7 +3548,7 @@ function printAttendReport(key) {
   w.document.close();
 }
 
-function setClassName(v) {
+async function setClassName(v) {
   const d = Store.get(),
     previous = d.settings.className;
   d.settings.className = (v || '').trim() || 'کلاس من';
@@ -3569,7 +3568,7 @@ function setClassName(v) {
     (document.querySelector('.htitle').textContent = d.settings.className);
   toast('✅ نام کلاس ذخیره شد');
 }
-function addGroup() {
+async function addGroup() {
   const name = prompt('نام گروه جدید:');
   if (!name || !name.trim()) return;
   const d = Store.get(),
@@ -3598,7 +3597,7 @@ function delGroup(g) {
     toast('گروه «عمومی» قابل حذف نیست');
     return;
   }
-  confirm2('گروه «' + g + '» حذف شود؟ اعضای آن به عمومی منتقل می‌شوند', () => {
+  confirm2('گروه «' + g + '» حذف شود؟ اعضای آن به عمومی منتقل می‌شوند', async () => {
     const d = Store.get(),
       previousGroups = d.groups.slice();
     const previousMembers = d.members
