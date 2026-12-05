@@ -21,6 +21,10 @@ jobs:
           node-version: 22.22.1
       - name: Install dependencies
         run: npm ci
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name + ': ' + v.severity + ', direct=' + v.isDirect + ', fix=' + JSON.stringify(v.fixAvailable) + ', via=' + v.via.map(x => typeof x === 'string' ? x : x.title).join('; '));"
       - name: Check JavaScript syntax (ESM aware)
         run: |
           set -e
