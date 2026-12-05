@@ -32,8 +32,8 @@ jobs:
         run: npm install
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: Run desktop and mobile tests
-        run: npm test
+      - name: Run desktop and mobile Playwright tests
+        run: npm run test
       - name: Upload screenshots, traces, and HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
