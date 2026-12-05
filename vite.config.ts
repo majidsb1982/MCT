@@ -27,10 +27,12 @@ export default defineConfig({
           }
           return `assets/[name]-[hash].${ext}`;
         },
-        manualChunks: {
-          'vendor-calendar': ['js/modules/calendar.js'],
-          'vendor-store': ['js/modules/store.js'],
-          'vendor-ui': ['js/modules/ui.js'],
+        manualChunks(id) {
+          if (id.includes('/js/modules/calendar.js')) return 'vendor-calendar';
+          if (id.includes('/js/modules/store.js')) return 'vendor-store';
+          if (id.includes('/js/modules/ui.js')) return 'vendor-ui';
+          if (id.includes('/js/modules/schedule.js')) return 'vendor-schedule';
+          return undefined;
         },
       },
     },
@@ -51,7 +53,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [],
   },
-  css: {
-    devSourcemap: true,
+  dev: {
+    sourcemap: { css: true },
   },
 });
