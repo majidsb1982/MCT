@@ -166,6 +166,15 @@ test('Store.uid generates unique IDs', async () => {
   assert.ok(id1.length > 0);
 });
 
+test('decodeStoredData reads encrypted and legacy plaintext state safely', async () => {
+  const { encryptData, decodeStoredData } = await import('../../js/modules/store.js');
+  const state = { v: 25, members: [{ id: 'm1', name: 'عضو نمونه' }] };
+  const encrypted = await encryptData(JSON.stringify(state));
+  assert.deepStrictEqual(await decodeStoredData(encrypted), state);
+  assert.deepStrictEqual(await decodeStoredData(JSON.stringify(state)), state);
+  await assert.rejects(() => decodeStoredData('mct:e1:invalid-envelope'));
+});
+
 test('encryptData/decryptData round-trip', async () => {
   const { encryptData, decryptData } = await import('../../js/modules/store.js');
   const secret = 'دادهٔ رازندهٔ تست ۱۲۳';
