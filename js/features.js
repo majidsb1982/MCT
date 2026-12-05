@@ -218,7 +218,7 @@ document.getElementById('app').addEventListener('click', async e => {
     return;
   }
 });
-document.getElementById('app').addEventListener('change', e => {
+document.getElementById('app').addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'alarmIn') {
     const d = Store.get(),
