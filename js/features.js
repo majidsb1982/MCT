@@ -8,7 +8,7 @@ function isPinned(id) {
   const pins = d.pinnedMembers || d.pinned || [];
   return pins.indexOf(id) >= 0;
 }
-function togglePinMember(id) {
+async function togglePinMember(id) {
   const d = Store.get();
   const hadMembers = Object.prototype.hasOwnProperty.call(d, 'pinnedMembers');
   const hadPinned = Object.prototype.hasOwnProperty.call(d, 'pinned');
@@ -28,7 +28,7 @@ function togglePinMember(id) {
   }
   let saved = false;
   try {
-    saved = Store.save() !== false;
+    saved = (await Store.save()) !== false;
   } catch (e) {
     saved = false;
   }
@@ -142,7 +142,7 @@ function go(r) {
 window.go = go;
 
 /* ============ رویدادهای مشترک ============ */
-document.getElementById('app').addEventListener('click', e => {
+document.getElementById('app').addEventListener('click', async e => {
   const ap = e.target.closest('[data-aud]');
   if (ap) {
     const audKey = ap.dataset.aud;
@@ -161,7 +161,7 @@ document.getElementById('app').addEventListener('click', e => {
     const d = Store.get();
     const cur = (d.sessions[key] || {})[mid] || {};
     const af = ph === 'p1' ? 'a1' : 'a2';
-    recordVoice(res => {
+    recordVoice(async res => {
       const hadBucket = Object.prototype.hasOwnProperty.call(d.sessions, key),
         hadRecord = hadBucket && Object.prototype.hasOwnProperty.call(d.sessions[key], mid),
         previous = hadRecord ? JSON.parse(JSON.stringify(d.sessions[key][mid])) : null;
