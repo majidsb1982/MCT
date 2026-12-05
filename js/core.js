@@ -35,6 +35,7 @@ window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN 
 // ============ Expose Store (global) ============
 let data;
 let loadError = null;
+let saveQueue = Promise.resolve();
 const KEY = 'mct:data';
 
 async function internalLoad() {
@@ -219,11 +220,21 @@ window.Store = {
   get: () => data,
   save: async () => {
     if (loadError) return false;
+    let raw;
     try {
-      const raw = JSON.stringify(data);
+      raw = JSON.stringify(data);
+    } catch (e) {
+      console.error('MCT: Save serialization failed', e);
+      return false;
+    }
+    const write = saveQueue.then(async () => {
       const encrypted = await encryptData(raw);
       localStorage.setItem(KEY, encrypted);
       return true;
+    });
+    saveQueue = write.catch(() => false);
+    try {
+      return await write;
     } catch (e) {
       console.error('MCT: Save failed', e);
       return false;
