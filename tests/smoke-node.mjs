@@ -39,7 +39,7 @@ defineGlobal('btoa', s => Buffer.from(s, 'latin1').toString('base64'));
 defineGlobal('atob', s => Buffer.from(s, 'base64').toString('latin1'));
 
 const el = (props = {}) => ({
-  style: {},
+  style: { setProperty() {}, removeProperty() {} },
   classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
   addEventListener() {},
   removeEventListener() {},
