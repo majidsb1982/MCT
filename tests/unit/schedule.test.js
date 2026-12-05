@@ -47,7 +47,7 @@ test('nextClass respects weekly class date limits and ignores invalid times', ()
     {
       classes: [
         { dow: 0, start: '25:90' },
-        { dow: 0, start: '19:00', startDate: '2026-12-06', endDate: '2026-12-06' },
+        { dow: 1, start: '19:00', startDate: '2026-12-06', endDate: '2026-12-06' },
       ],
     },
     now,
