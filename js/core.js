@@ -28,6 +28,8 @@ import {
   newId,
 } from './modules/store.js';
 
+import { nextClass as calculateNextClass } from './modules/schedule.js';
+
 // ============ Expose Calendar as Jalali (global) ============
 window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
 
@@ -295,6 +297,9 @@ window.Store = {
   },
   uid: StoreModule.newId,
 };
+
+// Shared schedule lookup for home, attendance, fees and reminders.
+window.nextClass = (now = new Date()) => calculateNextClass(window.Store.get() || {}, now);
 
 // ============ Expose UI helpers (globals) ============
 // 공급دهی helpers (debounce, toast, esc, playAud, safeMedia, …) توسط js/modules/ui.js

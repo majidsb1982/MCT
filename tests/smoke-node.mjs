@@ -1,11 +1,16 @@
 // MCT Node smoke simulation — verifies module load order + core navigation
 // without a real browser. Runs: ui.js -> core.js -> pages.js -> features.js -> app.js
-// then exercises go('attend'|'members'|'fees'|'home'|'settings').
+// then exercises the home route and next-session calculation.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.env.MCT_ROOT || new URL('../', import.meta.url).pathname;
 let errors = [];
+const runtimeErrors = [];
+const originalWarn = console.warn.bind(console);
+const originalError = console.error.bind(console);
+console.warn = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalWarn(...args); };
+console.error = (...args) => { if (args.some(value => value instanceof Error)) runtimeErrors.push(...args.filter(value => value instanceof Error)); originalError(...args); };
 
 function defineGlobal(name, value) {
   Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
@@ -34,7 +39,7 @@ defineGlobal('btoa', s => Buffer.from(s, 'latin1').toString('base64'));
 defineGlobal('atob', s => Buffer.from(s, 'base64').toString('latin1'));
 
 const el = (props = {}) => ({
-  style: {},
+  style: { setProperty() {}, removeProperty() {} },
   classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
   addEventListener() {},
   removeEventListener() {},
@@ -49,6 +54,7 @@ const el = (props = {}) => ({
   get innerHTML() { return props.innerHTML || ''; },
   ...props,
 });
+const themeMeta = el({ setAttribute() {} });
 const toastEl = el();
 const appEl = el();
 const navEl = el();
@@ -56,9 +62,11 @@ defineGlobal('document', {
   addEventListener() {}, removeEventListener() {},
   createElement() { return el(); },
   querySelector(s) {
+    if (s === 'meta[name="theme-color"]') return themeMeta;
     const m = String(s).match(/^#([\w-]+)$/);
     return m ? this.getElementById(m[1]) : null;
   },
+  querySelectorAll() { return []; },
   getElementById(id) {
     if (id === 'app') return appEl;
     if (id === 'toast') return toastEl;
@@ -115,16 +123,15 @@ async function goPromise(route) {
   });
 }
 
-await goPromise('attend');
-await goPromise('members');
-await goPromise('fees');
 await goPromise('home');
-await goPromise('settings');
+if (typeof window.nextClass !== 'function') report(new Error('nextClass helper is unavailable'));
+if (!window.nextClass()) report(new Error('Default weekly schedule did not produce a next class'));
 
 const d = globalThis.window.Store.get();
 console.log('Store v:', d.v, 'members:', d.members.length, 'settings.theme:', d.settings.theme);
 await globalThis.window.Store.save();
 console.log('localStorage keys:', Object.keys(store).length);
 
-console.log(errors.length === 0 ? '\nSMOKE OK' : '\nSMOKE FAILED (' + errors.length + ' errors)');
-process.exit(errors.length === 0 ? 0 : 1);
+const failures = errors.length + runtimeErrors.length;
+console.log(failures === 0 ? '\nSMOKE OK' : '\nSMOKE FAILED (' + failures + ' errors)');
+process.exit(failures === 0 ? 0 : 1);

@@ -25,11 +25,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.22.1
       - name: Set up Python static server
         run: python3 --version
       - name: Install test dependencies
-        run: npm install
+        run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile Playwright tests

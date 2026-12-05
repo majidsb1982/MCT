@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
 test('app shell loads without uncaught errors or missing local assets', async ({ page }) => {
   const pageErrors = [];
