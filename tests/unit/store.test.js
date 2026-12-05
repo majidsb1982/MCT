@@ -166,6 +166,47 @@ test('Store.uid generates unique IDs', async () => {
   assert.ok(id1.length > 0);
 });
 
+test('decodeStoredData reads encrypted and legacy plaintext state safely', async () => {
+  const { encryptData, decodeStoredData } = await import('../../js/modules/store.js');
+  const state = { v: 25, members: [{ id: 'm1', name: 'عضو نمونه' }] };
+  const encrypted = await encryptData(JSON.stringify(state));
+  assert.deepStrictEqual(await decodeStoredData(encrypted), state);
+  assert.deepStrictEqual(await decodeStoredData(JSON.stringify(state)), state);
+  await assert.rejects(() => decodeStoredData('mct:e1:invalid-envelope'));
+});
+
+test('core reload decrypts persisted data before parsing it', async () => {
+  const { encryptData } = await import('../../js/modules/store.js?v=132');
+  const state = {
+    ...Store.get(),
+    members: [{ id: 'persisted-member', name: 'عضو ذخیره‌شده' }],
+  };
+  localStorage.setItem('mct:data', await encryptData(JSON.stringify(state)));
+  await import('../../js/core.js?encrypted-reload-test');
+  assert.strictEqual(globalThis.window.Store.get().members[0].id, 'persisted-member');
+  assert.strictEqual(globalThis.window.MCT_STORAGE_RECOVERY_REQUIRED, false);
+});
+
+test('unreadable encrypted data is preserved and writes stay blocked until backup import', async () => {
+  const raw = 'mct:e1:broken-envelope';
+  localStorage.setItem('mct:data', raw);
+  await import('../../js/core.js?corrupt-reload-test');
+  assert.strictEqual(globalThis.window.MCT_STORAGE_RECOVERY_REQUIRED, true);
+  assert.strictEqual(localStorage.getItem('mct:data:recovery'), raw);
+  assert.strictEqual(await globalThis.window.Store.save(), false);
+  assert.strictEqual(localStorage.getItem('mct:data'), raw);
+
+  const recovered = {
+    v: 25,
+    members: [{ id: 'recovered-member', name: 'عضو بازیابی‌شده' }],
+    classes: [],
+    settings: {},
+  };
+  assert.strictEqual(await globalThis.window.Store.importObj(recovered), true);
+  assert.strictEqual(globalThis.window.MCT_STORAGE_RECOVERY_REQUIRED, false);
+  assert.strictEqual(globalThis.window.Store.get().members[0].id, 'recovered-member');
+});
+
 test('encryptData/decryptData round-trip', async () => {
   const { encryptData, decryptData } = await import('../../js/modules/store.js');
   const secret = 'دادهٔ رازندهٔ تست ۱۲۳';

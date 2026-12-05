@@ -14,7 +14,7 @@
  * Tested: Unit tests in tests/unit/store.test.js
  */
 
-import { today, toKey, fromKey } from './calendar.js';
+import { today, toKey, fromKey } from './calendar.js?v=132';
 
 /*
  * Storage key constants
@@ -181,6 +181,25 @@ async function decryptData(enc) {
   }
 }
 
+/**
+ * Decode the persisted application state.
+ * Supports both legacy plaintext JSON and the current AES-GCM envelope.
+ * Encrypted data must never be treated as an empty/default database when its key is missing.
+ */
+async function decodeStoredData(raw) {
+  if (raw == null) return null;
+  const source = String(raw);
+  const decoded = await decryptData(source);
+  if (source.startsWith(ENC_PREFIX) && decoded === source) {
+    throw new Error('دادهٔ رمزگذاری‌شده قابل رمزگشایی نیست؛ نسخهٔ اصلی حفظ شد');
+  }
+  const value = JSON.parse(decoded);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('ساختار دادهٔ ذخیره‌شده معتبر نیست');
+  }
+  return value;
+}
+
 /* ============ IndexedDB layer for media (photos/voice) ============ */
 const IDB_NAME = 'MCT';
 const IDB_VERSION = 1;
@@ -242,4 +261,4 @@ async function idbDel(id) {
 export const DEF = DEFAULT_STATE;
 export const StoreModule = { DEF: DEFAULT_STATE, newId };
 
-export { STORAGE_KEYS, DEFAULT_STATE, newId, encryptData, decryptData, ensureEncKey, openIDB, idbPut, idbGet, idbDel };
+export { STORAGE_KEYS, DEFAULT_STATE, newId, encryptData, decryptData, decodeStoredData, ensureEncKey, openIDB, idbPut, idbGet, idbDel };

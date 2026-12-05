@@ -185,7 +185,9 @@ test('safeHtml - removes non-whitelisted tags', () => {
   assert.equal(safeHtml('<i>italic</i>'), '<i>italic</i>');
   assert.equal(safeHtml('<u>underline</u>'), '<u>underline</u>');
   assert.equal(safeHtml('<br>'), '<br>');
-  assert.equal(safeHtml('<br/>'), '<br/>');
+  assert.equal(safeHtml('<br/>'), '<br>');
+  assert.equal(safeHtml('<b onclick="alert(1)" style="color:red">bold</b>'), '<b>bold</b>');
+  assert.equal(safeHtml('<img src=x onerror="alert(1)">safe'), 'safe');
   assert.equal(safeHtml('plain text'), 'plain text');
   assert.equal(safeHtml(''), '');
   assert.equal(safeHtml(null), '');

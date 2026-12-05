@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
 test('app shell loads without uncaught errors or missing local assets', async ({ page }) => {
   const pageErrors = [];
@@ -87,7 +87,7 @@ test('theme switch persists after rerender', async ({ page }) => {
     .poll(() => page.locator('body').evaluate(el => el.classList.contains('dark')))
     .toBe(!before);
   const savedTheme = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('mct:data')).settings.theme
+    async () => JSON.parse(await decryptData(localStorage.getItem('mct:data'))).settings.theme
   );
   expect(savedTheme).toBe(before ? 'light' : 'dark');
 });
@@ -146,7 +146,7 @@ test('homework can be saved, archived and survives reload', async ({ page }) => 
   await page.locator('#hwText').fill(task);
   await page.getByRole('button', { name: /ذخیره/ }).click();
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mct:data')).homework.length))
+    .poll(() => page.evaluate(async () => JSON.parse(await decryptData(localStorage.getItem('mct:data'))).homework.length))
     .toBeGreaterThan(0);
 
   await page.reload();

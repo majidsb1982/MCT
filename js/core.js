@@ -14,10 +14,11 @@ import {
   dow,
   MN,
   DN,
-} from './modules/calendar.js';
+} from './modules/calendar.js?v=132';
 import {
   encryptData,
   decryptData,
+  decodeStoredData,
   ensureEncKey,
   openIDB,
   idbPut,
@@ -26,47 +27,45 @@ import {
   StoreModule,
   DEF,
   newId,
-} from './modules/store.js';
+} from './modules/store.js?v=132';
 
 // ============ Expose Calendar as Jalali (global) ============
 window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
 
 // ============ Expose Store (global) ============
 let data;
+let loadError = null;
 const KEY = 'mct:data';
 
 async function internalLoad() {
   let raw = null;
   try {
     raw = localStorage.getItem(KEY);
-    data = JSON.parse(raw) || null;
+    data = raw === null ? null : await decodeStoredData(raw);
   } catch (e) {
     data = null;
-    if (raw) {
+    loadError = e;
+    if (raw !== null) {
       try {
         if (!localStorage.getItem(KEY + ':recovery')) localStorage.setItem(KEY + ':recovery', raw);
       } catch (recoveryError) {
-        console.error('MCT: failed to preserve corrupt data', recoveryError);
+        console.error('MCT: failed to preserve stored data for recovery', recoveryError);
       }
-      console.error('MCT: stored data is invalid JSON; a recovery copy was attempted.', e);
     }
-  }
-
-  // Decrypt data if encrypted
-  if (data) {
-    try {
-      data = await decryptData(JSON.stringify(data));
-      data = JSON.parse(data) || null;
-    } catch (decryptError) {
-      // If decryption fails (no key or corrupt data), use raw data as-is
-      console.log('MCT: Using unencrypted data storage');
-    }
+    console.error('MCT: stored data could not be decoded; writes are locked to protect the original data.', e);
   }
 
   if (!data) {
     data = JSON.parse(JSON.stringify(DEF));
+    if (loadError) {
+      window.MCT_STORAGE_RECOVERY_REQUIRED = true;
+      if (typeof window.toast === 'function') {
+        window.toast('اطلاعات قبلی قابل خواندن نیست؛ دادهٔ اصلی حفظ شده است. برای ادامه، نسخهٔ پشتیبان معتبر را بازیابی کنید.');
+      }
+    }
     return;
   }
+  window.MCT_STORAGE_RECOVERY_REQUIRED = false;
 
   // Migration chain (v4 → v25)
   if (data.v < 4) {
@@ -219,6 +218,7 @@ await internalLoad().catch(() => {
 window.Store = {
   get: () => data,
   save: async () => {
+    if (loadError) return false;
     try {
       const raw = JSON.stringify(data);
       const encrypted = await encryptData(raw);
@@ -230,6 +230,7 @@ window.Store = {
     }
   },
   reset: async () => {
+    if (loadError) return false;
     const previous = data;
     data = JSON.parse(JSON.stringify(DEF));
     let saved = false;
@@ -285,12 +286,16 @@ window.Store = {
           throw new Error('شناسه‌ی «' + m.id + '» برای عضو مجاز نیست');
       });
     const previous = data;
+    const previousLoadError = loadError;
     data = o;
+    loadError = null;
     const saved = await window.Store.save();
     if (saved === false) {
       data = previous;
+      loadError = previousLoadError;
       return false;
     }
+    window.MCT_STORAGE_RECOVERY_REQUIRED = false;
     return true;
   },
   uid: StoreModule.newId,
