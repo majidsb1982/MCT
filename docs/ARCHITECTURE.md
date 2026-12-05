@@ -1,27 +1,49 @@
-# Architecture and release notes
+# معماری و یادداشت‌های انتشار MCT
 
-## Runtime structure
+## ساختار زمان اجرا
 
-The app is a dependency-light static web application. `index.html` loads these files in order:
+MCT یک PWA ایستا، فارسی و آفلاین‌پذیر است. فایل‌های کلاسیک قدیمی در کنار ES modules نگه داشته شده‌اند تا مهاجرت تدریجی بدون بازنویسی یک‌باره ممکن باشد.
 
-1. `js/core.js` — calendar, local storage, shared helpers
-2. `js/pages.js` — page rendering
-3. `js/features.js` — feature helpers
-4. `js/app.js` — permissions, event wiring, routing and bootstrap
+ترتیب اجرا در `index.html`:
+1. `js/vendor/qrcode.js` — کتابخانهٔ QR قدیمی
+2. `js/modules/ui.js` — ابزارهای رابط کاربری
+3. `js/core.js` — واردکنندهٔ تقویم، ذخیره‌سازی و برنامهٔ جلسات؛ سپس رابط‌های سراسری سازگار با صفحات قدیمی را منتشر می‌کند
+4. `js/pages.js` — صفحات و فرم‌ها
+5. `js/features.js` — قابلیت‌های کمکی
+6. `js/app.js` — مجوزها، رویدادها، مسیرها و راه‌اندازی
 
-`sw.js` caches the app shell for offline use. When changing local asset paths, update both `index.html` and the service-worker shell list, and increment the cache name.
+### ماژول‌های مستقل
+- `modules/calendar.js`: تبدیل تاریخ میلادی/شمسی و محاسبات روز هفته.
+- `modules/store.js`: مدل داده، رمزنگاری و عملیات ذخیره‌سازی.
+- `modules/ui.js`: ابزارهای رابط کاربری.
+- `modules/schedule.js`: تابع خالص `nextClass(schedule, now)` برای محاسبهٔ نزدیک‌ترین جلسه؛ جلسات فوق‌العادهٔ یک‌روزه، برنامهٔ هفتگی و بازهٔ شروع/پایان را لحاظ می‌کند.
 
-## Data lifecycle
+`nextClass` از طریق `core.js` به صفحات قدیمی ارائه می‌شود و در خانه، حضور، شهریه و اعلان‌ها باید یک نتیجهٔ سازگار داشته باشد.
 
-Data is stored in browser localStorage under `mct:data`. Exported backups are portable snapshots, not live synchronization. The app attempts to preserve a recovery copy under `mct:data:recovery` if the stored JSON cannot be parsed. Browser storage can still be cleared or exhausted; keep encrypted/off-device backups.
+## ساخت و بسته‌بندی
 
-## Synchronization roadmap
+`npm run build`، اسکریپت `scripts/build-static.mjs` را اجرا می‌کند. این اسکریپت فایل‌های اجرایی را با همان مسیرهای نسبی در `dist/` کپی می‌کند؛ این روش از شکستن اسکریپت‌های کلاسیک یا مسیرهای سرویس‌ورکر در اثر bundling جلوگیری می‌کند.
 
-Live multi-device sync is intentionally not simulated by GitHub commits or static hosting. A safe implementation needs:
-- authenticated user identities, not shared local PINs;
-- server-side role checks for every read/write;
-- a defined conflict strategy for simultaneous edits;
-- audit logs and versioned backups;
-- encryption in transit, retention rules, and a privacy review.
+در پایان ساخت:
+- تمام فایل‌های فهرست cache در `sw.js` باید در خروجی وجود داشته باشند؛
+- مسیر اسکریپت‌های اصلی و ماژول برنامه باید حفظ شده باشد؛
+- آیکون‌های manifest باید موجود باشند.
 
-Do not connect real group data to a backend until these controls are designed and tested.
+Vite فقط برای سرور توسعه و preview استفاده می‌شود. در تغییر مسیر فایل‌ها، `index.html`، `sw.js` و اسکریپت ساخت باید با هم بازبینی شوند.
+
+## آفلاین و چرخهٔ داده
+
+داده‌ها در فضای محلی مرورگر همان دستگاه نگهداری می‌شوند. پشتیبان JSON یک snapshot قابل انتقال است، نه همگام‌سازی زنده. پاک‌شدن داده‌های مرورگر، خرابی دستگاه یا کمبود فضا همچنان ریسک است؛ پشتیبان خارج از دستگاه نگهداری شود.
+
+سرویس‌ورکر باید تمام فایل‌های موردنیاز اجرای اولیه، از جمله ES modules واردشده توسط `core.js`، را cache کند. هر تغییر در فایل‌های runtime باید با افزایش نسخهٔ cache و آزمون نصب آفلاین همراه باشد.
+
+## محدودیت امنیتی و همگام‌سازی آینده
+
+PIN و نقش‌های ذخیره‌شده در مرورگر، احراز هویت سمت سرور نیستند و برای محافظت در برابر کاربر مهاجم یا دسترسی اینترنتی کافی نیستند. دادهٔ واقعی گروه را به backend وصل نکنید تا زمانی که این موارد طراحی و آزموده شده باشند:
+- هویت حساب مستقل و احراز هویت واقعی؛
+- کنترل مجوز سمت سرور برای هر خواندن و نوشتن؛
+- رمزنگاری انتقال، مدیریت نشست و بازیابی حساب؛
+- ثبت ممیزی، نسخه‌بندی پشتیبان و سیاست نگهداری/حذف؛
+- راهبرد تعارض و همگام‌سازی و بررسی حریم خصوصی.
+
+پیام خصوصی و گروه‌های اعضا نیز فقط پس از ایجاد این زیرساخت امن فعال می‌شوند؛ مجوز ایجاد گروه، افزودن عضو و پیام خصوصی باید توسط مدیر یا مسئول مجاز اعطا شود.
