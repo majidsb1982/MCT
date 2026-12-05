@@ -18,17 +18,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.22.1
       - name: Check JavaScript syntax (ESM aware)
         run: |
           set -e
-          # ESM modules (type: "module") cannot be checked with plain `node --check`.
-          # Unit-test workflow imports them for real; this step catches gross syntax issues.
-          node --input-type=module --eval "import('./js/core.js'); import('./js/modules/calendar.js'); import('./js/modules/store.js'); import('./js/modules/ui.js'); console.log('ESM modules parse OK.')"
-          for file in js/pages.js js/features.js js/app.js sw.js; do
-            test -f "$file"
-            node --check "$file"
-          done
+          find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --check sw.js
+          node --check tests/smoke-node.mjs
+          node --check tests/smoke.spec.js
+          node --check playwright.config.js
+          echo "JavaScript syntax checks passed."
+      - name: Run browser-less runtime smoke test
+        run: npm run test:smoke
+      - name: Build production bundle
+        run: npm run build
       - name: Check CSS brace balance and manifest
         run: |
           set -e
