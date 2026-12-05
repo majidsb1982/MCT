@@ -220,14 +220,17 @@ window.Store = {
   get: () => data,
   save: async () => {
     if (loadError) return false;
-    let raw;
-    try {
-      raw = JSON.stringify(data);
-    } catch (e) {
-      console.error('MCT: Save serialization failed', e);
-      return false;
-    }
     const write = saveQueue.then(async () => {
+      // Yield once so the caller of a failed earlier save can roll back before
+      // this queued snapshot is captured.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      let raw;
+      try {
+        raw = JSON.stringify(data);
+      } catch (e) {
+        console.error('MCT: Save serialization failed', e);
+        return false;
+      }
       const encrypted = await encryptData(raw);
       localStorage.setItem(KEY, encrypted);
       return true;
