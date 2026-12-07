@@ -9,9 +9,9 @@
  */
 const Pages = {};
 let route = 'home';
-function saveStoreSafe() {
+async function saveStoreSafe() {
   try {
-    return Store.save() !== false;
+    return (await Store.save()) !== false;
   } catch (e) {
     return false;
   }
