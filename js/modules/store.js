@@ -42,7 +42,7 @@ const DEFAULT_STATE = {
   homework: [],
   tasks: [],
   groups: ['عمومی'],
-  users: [{ id: 'u-admin', name: 'مدیر', pin: '0000', role: 'admin' }],
+  users: [{ id: 'u-admin', name: 'مدیر', pin: '0000', role: 'admin', status: 'active' }],
   currentUserId: null,
   period: { title: 'دوره جاری', attendIds: [], feeIds: [], hwIds: [], note: '' },
   doorChecks: {},
