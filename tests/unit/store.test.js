@@ -89,6 +89,7 @@ test('Store.load initializes with default data when no localStorage', async () =
   assert.ok(Array.isArray(data.members));
   assert.ok(Array.isArray(data.classes));
   assert.ok(data.settings);
+  assert.strictEqual(data.users[0].status, 'active');
 });
 
 test('Store.save and Store.get round-trip', async () => {
