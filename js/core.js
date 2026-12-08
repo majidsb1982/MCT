@@ -38,6 +38,16 @@ let loadError = null;
 let saveQueue = Promise.resolve();
 const KEY = 'mct:data';
 
+function migrateUserLifecycle(target) {
+  if (Number(target.v) >= 26) return target;
+  target.users = Array.isArray(target.users) ? target.users : [];
+  target.users.forEach(user => {
+    if (user && typeof user === 'object' && user.status == null) user.status = 'active';
+  });
+  target.v = 26;
+  return target;
+}
+
 async function internalLoad() {
   let raw = null;
   try {
@@ -210,6 +220,7 @@ async function internalLoad() {
   }
   data.settings = Object.assign({}, StoreModule.DEF.settings, data.settings || {});
   data.groups = data.groups || ['عمومی'];
+  migrateUserLifecycle(data);
 }
 
 await internalLoad().catch(() => {
@@ -303,6 +314,7 @@ window.Store = {
     const previousLoadError = loadError;
     data = o;
     loadError = null;
+    migrateUserLifecycle(data);
     const saved = await window.Store.save();
     if (saved === false) {
       data = previous;
