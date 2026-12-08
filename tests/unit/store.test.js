@@ -331,4 +331,16 @@ test('schema v25 migration marks existing users active without changing identity
       },
     ]
   );
+  assert.strictEqual(
+    await globalThis.window.Store.importObj({
+      ...fixture,
+      users: legacyUsers.map(user => ({ ...user })),
+    }),
+    true
+  );
+  const imported = globalThis.window.Store.get();
+  assert.strictEqual(imported.v, 26);
+  assert.strictEqual(imported.users.every(user => user.status === 'active'), true);
+  assert.strictEqual(imported.currentUserId, 'legacy-support');
+
 });
