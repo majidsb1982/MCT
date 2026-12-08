@@ -2457,12 +2457,28 @@ function currentUser() {
   if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin') || d.users[0];
   return null;
 }
+function getEffectivePermissions(user) {
+  const role = user && user.role;
+  const rolePermissions =
+    role && Object.prototype.hasOwnProperty.call(ROLE_PERMS, role) ? ROLE_PERMS[role] : null;
+  return Object.fromEntries(
+    Object.keys(ROLE_PERMS.admin).map(permission => [permission, !!(rolePermissions && rolePermissions[permission])])
+  );
+}
+function canUser(user, perm) {
+  if (
+    !user ||
+    typeof perm !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, perm)
+  )
+    return false;
+  const permissions = getEffectivePermissions(user);
+  if (perm === 'more' || perm === 'reports')
+    return !!(permissions.more || permissions.reports || permissions.home || permissions.help);
+  return permissions[perm] === true;
+}
 function can(perm) {
-  const u = currentUser();
-  if (!u) return false;
-  const p = ROLE_PERMS[u.role] || ROLE_PERMS.view;
-  if (perm === 'more' || perm === 'reports') return !!(p.more || p.reports || p.home || p.help);
-  return !!p[perm];
+  return canUser(currentUser(), perm);
 }
 function requirePerm(perm, msg) {
   if (can(perm)) return true;
