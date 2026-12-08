@@ -257,3 +257,78 @@ test('queued save snapshots reflect rollback from an earlier failed write', asyn
 });
 
 console.log('✅ Store layer unit tests completed successfully');
+
+
+test('schema v25 migration marks existing users active without changing identity, role, or PIN material', async () => {
+  const legacyUsers = [
+    {
+      id: 'legacy-admin',
+      name: 'مدیر قدیمی',
+      role: 'admin',
+      pinHash: { h: 'unchanged-hash', s: 'unchanged-salt', i: 1200 },
+    },
+    { id: 'legacy-support', name: 'حامی قدیمی', role: 'support', pin: '2468' },
+    { id: 'legacy-follow', name: 'پیگیر قدیمی', role: 'follow' },
+    { id: 'legacy-view', name: 'مشاهده‌گر قدیمی', role: 'view' },
+  ];
+  const fixture = {
+    v: 25,
+    users: legacyUsers,
+    currentUserId: 'legacy-support',
+    members: [],
+    classes: [],
+    settings: {},
+  };
+
+  localStorage.clear();
+  localStorage.setItem('mct:data', JSON.stringify(fixture));
+  await import('../../js/core.js?user-lifecycle-migration-test');
+
+  const migrated = globalThis.window.Store.get();
+  assert.strictEqual(migrated.v, 26);
+  assert.strictEqual(migrated.currentUserId, 'legacy-support');
+  assert.deepStrictEqual(
+    migrated.users.map(user => ({
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      status: user.status,
+      pin: user.pin,
+      pinHash: user.pinHash,
+    })),
+    [
+      {
+        id: 'legacy-admin',
+        name: 'مدیر قدیمی',
+        role: 'admin',
+        status: 'active',
+        pin: undefined,
+        pinHash: { h: 'unchanged-hash', s: 'unchanged-salt', i: 1200 },
+      },
+      {
+        id: 'legacy-support',
+        name: 'حامی قدیمی',
+        role: 'support',
+        status: 'active',
+        pin: '2468',
+        pinHash: undefined,
+      },
+      {
+        id: 'legacy-follow',
+        name: 'پیگیر قدیمی',
+        role: 'follow',
+        status: 'active',
+        pin: undefined,
+        pinHash: undefined,
+      },
+      {
+        id: 'legacy-view',
+        name: 'مشاهده‌گر قدیمی',
+        role: 'view',
+        status: 'active',
+        pin: undefined,
+        pinHash: undefined,
+      },
+    ]
+  );
+});
