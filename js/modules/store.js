@@ -4,7 +4,7 @@
  * and IndexedDB support for large media (photos/voice recordings).
  *
  * Features:
- * - Versioned state migrations (v4 → v25)
+ * - Versioned state migrations (v4 → v26)
  * - AES-GCM encryption for localStorage data
  * - IndexedDB layer for photos/voice (keyed by unique ID)
  * - Atomic save/load with recovery backup
@@ -29,11 +29,11 @@ const STORAGE_KEYS = {
 
 /*
  * Default state version and initial state definition
- * State migrations run from v4 to v25 (21 migration steps)
+ * State migrations run from v4 to v26 (21 migration steps)
  * Each migration adds new fields with defaults, preserving existing data
  */
 const DEFAULT_STATE = {
-  v: 25,
+  v: 26,
   members: [],
   classes: [{ dow: 3, start: '19:00', end: '21:00' }],
   extra: [],
