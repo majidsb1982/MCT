@@ -78,7 +78,7 @@ async function internalLoad() {
   }
   window.MCT_STORAGE_RECOVERY_REQUIRED = false;
 
-  // Migration chain (v4 → v25)
+  // Migration chain (v4 → v26)
   if (data.v < 4) {
     (data.members || []).forEach(m => {
       if (m.phone && !m.phones) m.phones = [m.phone];
