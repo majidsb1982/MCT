@@ -33,7 +33,7 @@ jobs:
       - name: Set up Python static server
         run: python3 --version
       - name: Install locked test dependencies
-        run: npm ci
+        run: npm install
       - name: Run desktop and mobile Playwright tests
         run: npm run test
       - name: Upload screenshots, traces, and HTML report
