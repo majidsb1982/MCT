@@ -5,6 +5,16 @@ on:
     branches: [main, "feature/**", "fix/**"]
   pull_request:
     branches: [main]
+    paths:
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'sw.js'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/playwright.yml'
   workflow_dispatch:
 
 permissions:
