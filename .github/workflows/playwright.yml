@@ -2,7 +2,7 @@ name: MCT Browser and Visual Checks
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "ci/**"]
   pull_request:
     branches: [main]
     paths:
@@ -14,7 +14,6 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'playwright.config.js'
-      - '.github/workflows/playwright.yml'
   workflow_dispatch:
 
 permissions:
