@@ -272,7 +272,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - **PR #43** — [بهینه‌سازی اجرای مرورگر](https://github.com/majidsb1982/MCT/pull/43)، باز و ادغام‌نشده.
   - آخرین head بررسی‌شده: `1b03fe5fb1541b88a4ce8d1b3f074b5bbd1668a8`
   - Lint، Unit tests و Validate: موفق
-  - Browser checks: در حال اجرا
+  - Browser checks: اجرای قبلی cancelled شد؛ job لغوشده دوباره اجرا شده و در صف است.
   - علت شکست اجرای اولیهٔ `npm ci`، ناسازگاری `package-lock.json` با وابستگی‌های ثبت‌شده بود؛ دستور به `npm install` برگشت داده شد. Chromium از تصویر رسمی Playwright می‌آید و تست‌های ایزوله با سه worker اجرا می‌شوند. هیچ تستی حذف نشده است.
 - **PR #44** — [مهاجرت چرخهٔ عمر کاربران به schema v26](https://github.com/majidsb1982/MCT/pull/44)، باز و ادغام‌نشده.
   - آخرین head بررسی‌شده: `53efbfaeb8d9e596b53e594c418e8437969e519d`
