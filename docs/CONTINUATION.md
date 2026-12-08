@@ -261,7 +261,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
   - Browser/Visual checks: در حال اجرا
   - شاخه اکنون از تصویر Playwright نسخهٔ ثابت و سه worker موازی استفاده می‌کند.
 - **PR #41** — [سند طراحی و برنامهٔ اجرا](https://github.com/majidsb1982/MCT/pull/41)، باز و ادغام‌نشده.
-  - آخرین head بررسی‌شده: `474751aa0880d0e638532a6e32dd26399f1d0e57`
+  - شاخه: `plan/human-centered-workflows-implementation`؛ وضعیت جاری در PR #41 دنبال شود.
   - Lint، Unit tests و Validate: موفق
   - تغییرات این PR مستنداتی‌اند؛ workflow مرورگر با فیلتر مسیر از اجرای غیرضروری برای تغییرات مستنداتی جلوگیری می‌کند. Browser job برای head فعلی اجرا نشده است.
 - **PR #42** — [بستن دسترسی نقش ناشناخته](https://github.com/majidsb1982/MCT/pull/42)، باز و ادغام‌نشده.
