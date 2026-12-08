@@ -2123,21 +2123,35 @@ Pages.settings = function (el) {
   if (ul) {
     ul.innerHTML =
       (d.users || [])
-        .map(
-          u =>
-            '<div class="mem user-setting-row"><div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
+        .map(u => {
+          const inactive = u.status === 'inactive';
+          const roleLabel =
+            { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
+            u.role;
+          return (
+            '<div class="mem user-setting-row' +
+            (inactive ? ' is-inactive' : '') +
+            '" data-user-status="' +
+            (inactive ? 'inactive' : 'active') +
+            '"><div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
             esc(u.name) +
             '</b><div class="stat-line">' +
-            esc(
-              { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
-                u.role
-            ) +
-            '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\'' +
+            esc(roleLabel) +
+            ' · ' +
+            (inactive ? 'غیرفعال' : 'فعال') +
+            '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\\'' +
             u.id +
-            '\')">ویرایش</button><button type="button" class="btn sm d" onclick="delUser(\'' +
-            u.id +
-            '\')">حذف</button></div>'
-        )
+            '\\')">ویرایش</button>' +
+            (inactive
+              ? '<button type="button" class="btn sm p" onclick="restoreUser(\\'' +
+                u.id +
+                '\\')">بازیابی</button>'
+              : '<button type="button" class="btn sm d" onclick="delUser(\\'' +
+                u.id +
+                '\\')">غیرفعال‌سازی</button>') +
+            '</div>'
+          );
+        })
         .join('') || '<p class="stat-line">کاربری ثبت نشده است.</p>';
   }
   const addU = document.getElementById('btnAddUser');
