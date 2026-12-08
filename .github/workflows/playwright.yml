@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  permissions-regression:
+    name: Permission regression (fast)
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install test dependencies
+        run: npm install
+      - name: Run focused permission regression
+        run: npx playwright test tests/permissions.spec.js --project=desktop-chromium
+
   browser-tests:
     name: Desktop and mobile browser checks
     runs-on: ubuntu-24.04
