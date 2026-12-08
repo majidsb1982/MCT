@@ -2448,13 +2448,15 @@ function workflowStripHTML() {
 
 function currentUser() {
   const d = Store.get();
-  if (!d.users || !d.users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin' };
+  const users = Array.isArray(d.users) ? d.users : [];
+  if (!users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin', status: 'active' };
+  const activeUsers = users.filter(user => user && user.status !== 'inactive');
   if (d.currentUserId) {
-    const u = d.users.find(x => x.id === d.currentUserId);
-    if (u) return u;
+    const user = activeUsers.find(item => item.id === d.currentUserId);
+    if (user) return user;
   }
-  // if login not required, default first admin or first user
-  if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin') || d.users[0];
+  if (!d.settings.requireLogin)
+    return activeUsers.find(user => user.role === 'admin') || activeUsers[0] || null;
   return null;
 }
 function getEffectivePermissions(user) {
@@ -2468,6 +2470,7 @@ function getEffectivePermissions(user) {
 function canUser(user, perm) {
   if (
     !user ||
+    user.status === 'inactive' ||
     typeof perm !== 'string' ||
     !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, perm)
   )
@@ -2485,6 +2488,75 @@ function requirePerm(perm, msg) {
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
 }
+function countActiveAdministrators(data = Store.get()) {
+  const users = data && Array.isArray(data.users) ? data.users : [];
+  return users.filter(user => canUser(user, 'settings')).length;
+}
+async function deactivateUser(userId, actor = currentUser()) {
+  if (!actor || !canUser(actor, 'settings')) {
+    toast('⛔ فقط مدیر می‌تواند کاربر را غیرفعال کند');
+    return false;
+  }
+  const data = Store.get();
+  const target = (data.users || []).find(user => user.id === userId);
+  if (!target || target.status === 'inactive') return false;
+  if (target.id === actor.id) {
+    toast('برای جلوگیری از قفل‌شدن حساب، امکان غیرفعال‌کردن کاربر فعلی وجود ندارد');
+    return false;
+  }
+  if (canUser(target, 'settings') && countActiveAdministrators(data) <= 1) {
+    toast('⛔ آخرین مدیر فعال قابل غیرفعال‌سازی نیست');
+    return false;
+  }
+  const previous = { ...target };
+  let saved = false;
+  target.status = 'inactive';
+  target.deactivatedAt = new Date().toISOString();
+  target.deactivatedBy = actor.id;
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    toast('⚠️ غیرفعال‌سازی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
+  render();
+  toast('کاربر غیرفعال شد؛ سوابق او حفظ شده است');
+  return true;
+}
+async function restoreUser(userId, actor = currentUser()) {
+  if (!actor || !canUser(actor, 'settings')) {
+    toast('⛔ فقط مدیر می‌تواند کاربر را بازیابی کند');
+    return false;
+  }
+  const data = Store.get();
+  const target = (data.users || []).find(user => user.id === userId);
+  if (!target || target.status !== 'inactive') return false;
+  const previous = { ...target };
+  target.status = 'active';
+  delete target.deactivatedAt;
+  delete target.deactivatedBy;
+  let saved = false;
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    toast('⚠️ بازیابی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
+  render();
+  toast('کاربر با موفقیت بازیابی شد');
+  return true;
+}
+
 async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
@@ -2525,6 +2597,10 @@ async function loginUser(userId, pin) {
   const u = d.users.find(x => x.id === userId);
   if (!u) {
     toast('کاربر یافت نشد');
+    return false;
+  }
+  if (u.status === 'inactive') {
+    toast('این کاربر غیرفعال است و امکان ورود ندارد');
     return false;
   }
   const wait = pinLockSeconds(userId);
@@ -2649,7 +2725,7 @@ Pages.help = Pages_help;
 
 function Pages_login(el) {
   const d = Store.get();
-  const users = d.users || [];
+  const users = (d.users || []).filter(user => user && user.status !== 'inactive');
   let sel = users[0] ? users[0].id : '';
   let pin = '';
   const draw = () => {
@@ -2745,9 +2821,10 @@ async function saveUserForm(id) {
     const u = d.users.find(x => x.id === id);
     if (!u) return false;
     if (
-      u.role === 'admin' &&
+      u.status !== 'inactive' &&
+      canUser(u, 'settings') &&
       role !== 'admin' &&
-      d.users.filter(x => x.role === 'admin').length <= 1
+      countActiveAdministrators(d) <= 1
     ) {
       toast('⛔ آخرین مدیر را نمی‌توان از نقش مدیر خارج کرد');
       return false;
@@ -2756,7 +2833,7 @@ async function saveUserForm(id) {
     rec.name = name;
     rec.role = role;
   } else {
-    rec = { id: Store.uid(), name: name, role: role };
+    rec = { id: Store.uid(), name: name, role: role, status: 'active' };
     d.users.push(rec);
   }
   if (pin) {
@@ -2799,36 +2876,13 @@ async function saveUserForm(id) {
   return true;
 }
 function delUser(id) {
-  if (!requirePerm('settings')) return;
-  const d = Store.get();
-  const target = d.users.find(x => x.id === id);
-  if (target && target.role === 'admin' && d.users.filter(x => x.role === 'admin').length <= 1) {
-    toast('⛔ آخرین مدیر قابل حذف نیست');
-    return;
-  }
-  if (d.users.length <= 1) {
-    toast('حداقل یک کاربر لازم است');
-    return;
-  }
-  confirm2('این کاربر حذف شود؟', async () => {
-    const previousUsers = d.users.map(u => Object.assign({}, u)),
-      previousCurrent = d.currentUserId;
-    d.users = d.users.filter(x => x.id !== id);
-    if (d.currentUserId === id) d.currentUserId = d.users[0].id;
-    let saved = false;
-    try {
-      saved = (await Store.save()) !== false;
-    } catch (e) {
-      saved = false;
-    }
-    if (!saved) {
-      d.users = previousUsers;
-      d.currentUserId = previousCurrent;
-      toast('⚠️ حذف کاربر ذخیره نشد؛ اطلاعات قبلی حفظ شد');
-      return;
-    }
-    render();
+  if (!requirePerm('settings')) return false;
+  const target = (Store.get().users || []).find(user => user.id === id);
+  if (!target || target.status === 'inactive') return false;
+  confirm2('این کاربر غیرفعال شود؟ سوابق و اطلاعات او حذف نخواهد شد.', async () => {
+    await deactivateUser(id, currentUser());
   });
+  return true;
 }
 function userForm(id) {
   if (!requirePerm('settings')) return;
