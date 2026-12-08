@@ -85,7 +85,7 @@ assert.ok(Store, 'core.js should expose window.Store');
 test('Store.load initializes with default data when no localStorage', async () => {
   const data = Store.get();
   assert.ok(data);
-  assert.strictEqual(data.v, 25);
+  assert.strictEqual(data.v, 26);
   assert.ok(Array.isArray(data.members));
   assert.ok(Array.isArray(data.classes));
   assert.ok(data.settings);
