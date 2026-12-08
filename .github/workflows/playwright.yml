@@ -18,6 +18,8 @@ jobs:
   browser-tests:
     name: Desktop and mobile browser checks
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -26,12 +28,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Set up Python static server
         run: python3 --version
       - name: Install test dependencies
         run: npm install
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile Playwright tests
         run: npm run test
       - name: Upload screenshots, traces, and HTML report
