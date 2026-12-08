@@ -25,3 +25,12 @@ Live multi-device sync is intentionally not simulated by GitHub commits or stati
 - encryption in transit, retention rules, and a privacy review.
 
 Do not connect real group data to a backend until these controls are designed and tested.
+
+
+## User lifecycle schema (v26)
+
+- User records now carry a `status` field: legacy users without an explicit status are migrated to `active`.
+- The v25 → v26 migration preserves user IDs, names, roles, PIN hashes, legacy PIN values, and the current-user reference.
+- Importing a v25 backup applies the same lifecycle migration before the data is persisted.
+- This schema step does not yet deactivate or delete users; soft-deactivation, restoration, and last-active-administrator protection are delivered in the next user-management step.
+- The application remains local-first. This status field is application state, not server-enforced authentication or authorization.
