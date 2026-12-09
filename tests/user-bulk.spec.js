@@ -145,37 +145,15 @@ test('user selection and select-all operate only on the current filter and fit m
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
     toolbar: document.querySelector('#userBatchBar')?.getBoundingClientRect().width || 0,
+    filter: document.querySelector('#userFilter')?.getBoundingClientRect().width || 0,
+    filterContainer: document.querySelector('.user-bulk-controls')?.getBoundingClientRect().width || 0,
     touchTargets: [...document.querySelectorAll('#userBatchBar button')].map(button =>
       Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)
     ),
   }));
-  const overflow = await page.evaluate(() =>
-    [...document.querySelectorAll('body *')].map(element => {
-      const rect = element.getBoundingClientRect();
-      return {
-        tag: element.tagName,
-        id: element.id,
-        className: typeof element.className === 'string' ? element.className : '',
-        left: Math.round(rect.left),
-        right: Math.round(rect.right),
-        width: Math.round(rect.width),
-        scrollWidth: element.scrollWidth,
-        clientWidth: element.clientWidth,
-        overflowX: getComputedStyle(element).overflowX,
-        transform: getComputedStyle(element).transform,
-      };
-    }).filter(element => element.width > 0 && (element.left < -1 || element.right > window.innerWidth + 1 || element.scrollWidth > element.clientWidth + 1)).slice(0, 20)
-  );
-  const bodyDimensions = await page.evaluate(() => ({
-    left: document.body.getBoundingClientRect().left,
-    right: document.body.getBoundingClientRect().right,
-    width: document.body.getBoundingClientRect().width,
-    scrollWidth: document.body.scrollWidth,
-    clientWidth: document.body.clientWidth,
-  }));
-  console.log('bulk layout overflow diagnostics', JSON.stringify({ dimensions, bodyDimensions, overflow }));
-    expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.filter).toBeLessThanOrEqual(dimensions.filterContainer + 1);
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
 
   await page.locator('#userFilter').selectOption('inactive');
