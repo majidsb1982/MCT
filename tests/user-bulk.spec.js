@@ -179,3 +179,79 @@ test('an additive settings grant does not count a support user as an administrat
     blocked: ['admin'],
   });
 });
+
+
+test('cancelling the preview leaves every selected user unchanged', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
+  ]);
+
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
+  await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
+  await page.locator('#userBatchDeactivate').click();
+  await expect(page.locator('#userBatchConfirm')).toBeVisible();
+  await expect(page.locator('body')).toContainText('پیگیر');
+  await page.locator('#userBatchCancel').click();
+
+  const status = await page.evaluate(() =>
+    Store.get().users.find(user => user.id === 'follow').status
+  );
+  expect(status).toBe('active');
+});
+
+test('confirming a bulk action displays a per-user result', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
+  ]);
+
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
+  await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
+  await page.locator('#userBatchDeactivate').click();
+  await page.locator('#userBatchConfirm').click();
+
+  await expect(page.locator('#userBatchResultClose')).toBeVisible();
+  await expect(page.locator('body')).toContainText('پیگیر');
+  await expect(page.locator('body')).toContainText('موفق');
+  const status = await page.evaluate(() =>
+    Store.get().users.find(user => user.id === 'follow').status
+  );
+  expect(status).toBe('inactive');
+});
+
+test('bulk apply reports a partial save failure without undoing successful targets', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'support', name: 'حامی', role: 'support', status: 'active' },
+    { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
+  ]);
+
+  const result = await page.evaluate(async () => {
+    const save = Store.save;
+    let calls = 0;
+    Store.save = async () => ++calls === 1;
+    let batch;
+    try {
+      batch = await applyUserBatchAction(
+        ['support', 'follow'],
+        'grantCapability',
+        { capability: 'backup' },
+        currentUser()
+      );
+    } finally {
+      Store.save = save;
+    }
+    const users = Store.get().users;
+    return {
+      batch,
+      support: users.find(user => user.id === 'support').permissionGrants || [],
+      follow: users.find(user => user.id === 'follow').permissionGrants || [],
+    };
+  });
+
+  expect(result.batch.success).toBe(1);
+  expect(result.batch.failed).toBe(1);
+  expect(result.support).toEqual(['backup']);
+  expect(result.follow).toEqual([]);
+});
