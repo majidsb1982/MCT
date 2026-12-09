@@ -2746,7 +2746,7 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
       ...result.results.filter(item => !item.success).map(item => item.userId),
     ];
     window._mctSelectedUserIds = new Set(failedIds);
-    o.remove();
+    previewOverlay.remove();
     render();
     const resultRows = [
       ...preview.blocked.map(target =>
