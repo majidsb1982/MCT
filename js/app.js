@@ -2497,7 +2497,7 @@ function requirePerm(perm, msg) {
 }
 function countActiveAdministrators(data = Store.get()) {
   const users = data && Array.isArray(data.users) ? data.users : [];
-  return users.filter(user => canUser(user, 'settings')).length;
+  return users.filter(user => user && user.role === 'admin' && user.status !== 'inactive').length;
 }
 async function deactivateUser(userId, actor = currentUser()) {
   const data = Store.get();
@@ -2512,7 +2512,7 @@ async function deactivateUser(userId, actor = currentUser()) {
     toast('برای جلوگیری از قفل‌شدن حساب، امکان غیرفعال‌کردن کاربر فعلی وجود ندارد');
     return false;
   }
-  if (canUser(target, 'settings') && countActiveAdministrators(data) <= 1) {
+  if (target.role === 'admin' && target.status !== 'inactive' && countActiveAdministrators(data) <= 1) {
     toast('⛔ آخرین مدیر فعال قابل غیرفعال‌سازی نیست');
     return false;
   }
@@ -2583,11 +2583,12 @@ function previewUserBatchAction(userIds, action, payload = {}, actor = currentUs
     else if (action === 'deactivate') {
       if (user.status === 'inactive') reason = 'کاربر از قبل غیرفعال است';
       else if (user.id === persistedActor.id) reason = 'غیرفعال‌سازی حساب مدیرِ واردشده مجاز نیست';
-      else if (canUser(user, 'settings') && countActiveAdministrators(data) <= 1)
+      else if (user.role === 'admin' && user.status !== 'inactive' && countActiveAdministrators(data) <= 1)
         reason = 'آخرین مدیر فعال قابل غیرفعال‌سازی نیست';
     } else if (action === 'restore') {
       if (user.status !== 'inactive') reason = 'کاربر از قبل فعال است';
     } else if (action === 'grantCapability' || action === 'revokeCapability') {
+      if (user.status === 'inactive') reason = 'برای کاربر غیرفعال مجوز تغییر نمی‌کند';
       const capability = payload && payload.capability;
       if (
         typeof capability !== 'string' ||
@@ -3018,7 +3019,7 @@ async function saveUserForm(id) {
     if (!u) return false;
     if (
       u.status !== 'inactive' &&
-      canUser(u, 'settings') &&
+      u.role === 'admin' &&
       role !== 'admin' &&
       countActiveAdministrators(d) <= 1
     ) {
