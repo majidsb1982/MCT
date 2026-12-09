@@ -29,7 +29,7 @@ const STORAGE_KEYS = {
 
 /*
  * Default state version and initial state definition
- * State migrations run from v4 to v27 (22 migration steps)
+ * State migrations run from v4 to v27 (23 version steps)
  * Each migration adds new fields with defaults, preserving existing data
  */
 const DEFAULT_STATE = {
