@@ -304,6 +304,7 @@ window.Store = {
       'pinned',
       'pinnedMembers',
       'activityLog',
+      'adminAuditLog',
       'undoStack',
     ];
     for (const k of arrayKeys)
