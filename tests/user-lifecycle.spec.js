@@ -150,3 +150,42 @@ test('automatic local session selection skips inactive administrators', async ({
   const selected = await page.evaluate(() => currentUser()?.id);
   expect(selected).toBe('support');
 });
+
+
+test('a fabricated administrator identity cannot authorize deactivation', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'follow-1', name: 'پیگیر', role: 'follow', status: 'active' },
+  ], 'follow-1');
+
+  const result = await page.evaluate(async () => ({
+    ok: await deactivateUser('follow-1', {
+      id: 'not-a-real-user',
+      name: 'مدیر جعلی',
+      role: 'admin',
+      status: 'active',
+    }),
+    status: Store.get().users.find(user => user.id === 'follow-1').status,
+  }));
+
+  expect(result).toEqual({ ok: false, status: 'active' });
+});
+
+test('a fabricated administrator identity cannot authorize restoration', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'follow-1', name: 'پیگیر', role: 'follow', status: 'inactive' },
+  ], 'follow-1');
+
+  const result = await page.evaluate(async () => ({
+    ok: await restoreUser('follow-1', {
+      id: 'not-a-real-user',
+      name: 'مدیر جعلی',
+      role: 'admin',
+      status: 'active',
+    }),
+    status: Store.get().users.find(user => user.id === 'follow-1').status,
+  }));
+
+  expect(result).toEqual({ ok: false, status: 'inactive' });
+});
