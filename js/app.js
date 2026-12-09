@@ -2493,11 +2493,12 @@ function countActiveAdministrators(data = Store.get()) {
   return users.filter(user => canUser(user, 'settings')).length;
 }
 async function deactivateUser(userId, actor = currentUser()) {
-  if (!actor || !canUser(actor, 'settings')) {
-    toast('⛔ فقط مدیر می‌تواند کاربر را غیرفعال کند');
+  const data = Store.get();
+  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
+  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+    toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را غیرفعال کند');
     return false;
   }
-  const data = Store.get();
   const target = (data.users || []).find(user => user.id === userId);
   if (!target || target.status === 'inactive') return false;
   if (target.id === actor.id) {
@@ -2512,7 +2513,7 @@ async function deactivateUser(userId, actor = currentUser()) {
   let saved = false;
   target.status = 'inactive';
   target.deactivatedAt = new Date().toISOString();
-  target.deactivatedBy = actor.id;
+  target.deactivatedBy = persistedActor.id;
   try {
     saved = (await Store.save()) !== false;
   } catch (error) {
@@ -2529,11 +2530,12 @@ async function deactivateUser(userId, actor = currentUser()) {
   return true;
 }
 async function restoreUser(userId, actor = currentUser()) {
-  if (!actor || !canUser(actor, 'settings')) {
-    toast('⛔ فقط مدیر می‌تواند کاربر را بازیابی کند');
+  const data = Store.get();
+  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
+  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+    toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را بازیابی کند');
     return false;
   }
-  const data = Store.get();
   const target = (data.users || []).find(user => user.id === userId);
   if (!target || target.status !== 'inactive') return false;
   const previous = { ...target };
