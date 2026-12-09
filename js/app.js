@@ -2684,6 +2684,75 @@ async function applyUserBatchAction(userIds, action, payload = {}, actor = curre
   const success = results.filter(result => result.success).length;
   return { success, failed: results.length - success, busy: false, results };
 }
+function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSelectedUserIds || [])]) {
+  if (!requirePerm('settings')) return false;
+  const preview = previewUserBatchAction(userIds, action, payload, currentUser());
+  const actionLabels = {
+    deactivate: 'غیرفعال‌سازی کاربران',
+    restore: 'بازیابی کاربران',
+    grantCapability: 'اعطای مجوز افزوده',
+    revokeCapability: 'لغو مجوز افزوده',
+  };
+  const rows = preview.targets.map(target =>
+    '<div class="user-batch-preview-row"><b>' +
+    esc(target.name || target.userId) +
+    '</b><span class="' +
+    (target.eligible ? 'text-ok' : 'text-warn') +
+    '">' +
+    (target.eligible ? 'قابل اجرا' : esc(target.reason)) +
+    '</span></div>'
+  ).join('');
+  const o = modal(
+    '<h3 style="font-weight:800">' + esc(actionLabels[action] || 'بازبینی عملیات') + '</h3>' +
+    '<p class="role-hint">پیش از تأیید، همهٔ کاربران و موارد مسدودشده را بررسی کنید. هنوز هیچ تغییری اعمال نشده است.</p>' +
+    '<div class="user-batch-preview-list">' + (rows || '<p>کاربری انتخاب نشده است.</p>') + '</div>' +
+    '<p class="stat-line">قابل اجرا: ' + Jalali.toFa(preview.eligible.length) +
+    ' · مسدود: ' + Jalali.toFa(preview.blocked.length) + '</p>' +
+    '<div class="row user-batch-preview-actions"><button type="button" class="btn p" id="userBatchConfirm" ' +
+    (preview.eligible.length ? '' : 'disabled') +
+    '>تأیید و اجرا</button><button type="button" class="btn ghost" id="userBatchCancel">انصراف</button></div>'
+  );
+  const cancel = o.querySelector('#userBatchCancel');
+  if (cancel) cancel.onclick = () => o.remove();
+  const confirm = o.querySelector('#userBatchConfirm');
+  if (confirm) confirm.onclick = async () => {
+    confirm.disabled = true;
+    const eligibleIds = preview.eligible.map(target => target.userId);
+    const result = await applyUserBatchAction(eligibleIds, action, payload, currentUser());
+    const failedIds = [
+      ...preview.blocked.map(target => target.userId),
+      ...result.results.filter(item => !item.success).map(item => item.userId),
+    ];
+    window._mctSelectedUserIds = new Set(failedIds);
+    o.remove();
+    render();
+    const resultRows = [
+      ...preview.blocked.map(target =>
+        '<div class="user-batch-preview-row"><b>' + esc(target.name || target.userId) +
+        '</b><span class="text-warn">انجام نشد: ' + esc(target.reason) + '</span></div>'
+      ),
+      ...result.results.map(item => {
+        const target = preview.targets.find(entry => entry.userId === item.userId);
+        return '<div class="user-batch-preview-row"><b>' +
+          esc(target ? target.name : item.userId) +
+          '</b><span class="' + (item.success ? 'text-ok' : 'text-warn') + '">' +
+          (item.success ? 'موفق' : 'ناموفق: ' + esc(item.reason)) +
+          '</span></div>';
+      }),
+    ].join('');
+    const summary = modal(
+      '<h3 style="font-weight:800">نتیجهٔ عملیات گروهی</h3>' +
+      '<p class="role-hint">موفق: ' + Jalali.toFa(result.success) +
+      ' · ناموفق یا مسدود: ' + Jalali.toFa(preview.blocked.length + result.failed) + '</p>' +
+      '<div class="user-batch-preview-list">' + resultRows + '</div>' +
+      '<button type="button" class="btn p" id="userBatchResultClose" style="width:100%;margin-top:10px">بستن</button>'
+    );
+    const close = summary.querySelector('#userBatchResultClose');
+    if (close) close.onclick = () => summary.remove();
+  };
+  return true;
+}
+window.showUserBatchPreview = showUserBatchPreview;
 async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
