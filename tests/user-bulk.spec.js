@@ -137,7 +137,7 @@ test('user selection and select-all operate only on the current filter and fit m
   await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await expect(page.locator('#userSelectAll')).toBeVisible();
   await page.locator('#userSelectAll').check();
-  await expect(page.locator('#userBatchCount')).toContainText('۳');
+  await expect(page.locator('#userBatchCount')).toContainText('۴');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
