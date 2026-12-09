@@ -345,3 +345,24 @@ test('schema v25 migration marks existing users active without changing identity
   assert.strictEqual(imported.currentUserId, 'legacy-support');
 
 });
+
+
+test('schema v26 migration initializes a dedicated administrative audit log', async () => {
+  const fixture = {
+    v: 26,
+    users: [{ id: 'legacy-admin', name: 'مدیر', role: 'admin', status: 'inactive' }],
+    currentUserId: 'legacy-admin',
+    members: [],
+    classes: [],
+    settings: {},
+  };
+  localStorage.clear();
+  localStorage.setItem('mct:data', JSON.stringify(fixture));
+  await import('../../js/core.js?admin-audit-migration');
+
+  const migrated = globalThis.window.Store.get();
+  assert.strictEqual(migrated.v, 27);
+  assert.deepStrictEqual(migrated.adminAuditLog, []);
+  assert.strictEqual(migrated.users[0].status, 'inactive');
+  assert.strictEqual(migrated.currentUserId, 'legacy-admin');
+});
