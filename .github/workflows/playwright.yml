@@ -2,7 +2,7 @@ name: MCT Browser and Visual Checks
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "feat/**"]
   pull_request:
     branches: [main, "feat/**"]
   workflow_dispatch:
