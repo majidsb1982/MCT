@@ -1789,7 +1789,7 @@ function reassignMember(kind, mid) {
       toast('⚠️ تعیین مسئول ذخیره نشد؛ تقسیم قبلی حفظ شد');
       return;
     }
-    o.remove();
+    previewOverlay.remove();
     render();
   };
 }
