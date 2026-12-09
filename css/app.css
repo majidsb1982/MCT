@@ -417,6 +417,9 @@ body.privacy img.avatar {
 
 /* Controlled bulk user administration */
 .user-bulk-controls {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -454,6 +457,9 @@ body.privacy img.avatar {
   border-radius: 10px;
 }
 .user-batch-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   position: sticky;
   bottom: calc(64px + env(safe-area-inset-bottom));
   z-index: 20;
