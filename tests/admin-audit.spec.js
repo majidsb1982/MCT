@@ -161,3 +161,31 @@ test('administrative audit view is visible to an active admin only', async ({ pa
   expect(adminVisible).toBe(true);
   expect(supportVisible).toBe(false);
 });
+
+
+test('bulk capability grant and revoke are recorded as separate minimal audit events', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
+  ]);
+
+  const result = await page.evaluate(async () => {
+    await applyUserBatchAction(['follow'], 'grantCapability', { capability: 'backup' }, currentUser());
+    await applyUserBatchAction(['follow'], 'revokeCapability', { capability: 'backup' }, currentUser());
+    return Store.get().adminAuditLog.map(event => ({
+      action: event.action,
+      actorId: event.actorId,
+      targetIds: event.targetIds,
+      before: event.before,
+      after: event.after,
+    }));
+  });
+
+  expect(result.map(event => event.action)).toEqual(['permission.revoke', 'permission.grant']);
+  expect(result[0]).toMatchObject({
+    actorId: 'admin',
+    targetIds: ['follow'],
+    before: { permissionGrants: ['backup'] },
+    after: { permissionGrants: [] },
+  });
+});
