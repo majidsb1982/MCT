@@ -85,7 +85,7 @@ assert.ok(Store, 'core.js should expose window.Store');
 test('Store.load initializes with default data when no localStorage', async () => {
   const data = Store.get();
   assert.ok(data);
-  assert.strictEqual(data.v, 26);
+  assert.strictEqual(data.v, 27);
   assert.ok(Array.isArray(data.members));
   assert.ok(Array.isArray(data.classes));
   assert.ok(data.settings);
@@ -286,7 +286,7 @@ test('schema v25 migration marks existing users active without changing identity
   await import('../../js/core.js?user-lifecycle-migration-test');
 
   const migrated = globalThis.window.Store.get();
-  assert.strictEqual(migrated.v, 26);
+  assert.strictEqual(migrated.v, 27);
   assert.strictEqual(migrated.currentUserId, 'legacy-support');
   assert.deepStrictEqual(
     migrated.users.map(user => ({
@@ -340,7 +340,7 @@ test('schema v25 migration marks existing users active without changing identity
     true
   );
   const imported = globalThis.window.Store.get();
-  assert.strictEqual(imported.v, 26);
+  assert.strictEqual(imported.v, 27);
   assert.strictEqual(imported.users.every(user => user.status === 'active'), true);
   assert.strictEqual(imported.currentUserId, 'legacy-support');
 
