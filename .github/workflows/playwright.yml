@@ -32,7 +32,7 @@ jobs:
       - name: Install test dependencies
         run: npm install
       - name: Run focused permission regression
-        run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js --project=desktop-chromium
+        run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js --project=desktop-chromium tests/user-bulk.spec.js
 
   browser-tests:
     name: Desktop and mobile browser checks
