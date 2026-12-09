@@ -154,3 +154,28 @@ test('user selection and select-all operate only on the current filter and fit m
   await expect(page.locator('#userBatchCount')).toContainText('۰');
   await expect(page.locator('.user-select-checkbox')).toHaveCount(1);
 });
+
+
+test('an additive settings grant does not count a support user as an administrator', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر اصلی', role: 'admin', status: 'active' },
+    { id: 'support', name: 'حامی دارای مجوز', role: 'support', status: 'active', permissionGrants: ['settings'] },
+  ], 'support');
+
+  const result = await page.evaluate(() => {
+    const preview = previewUserBatchAction(['admin'], 'deactivate', {}, currentUser());
+    return {
+      role: currentUser().role,
+      canManage: canUser(currentUser(), 'settings'),
+      activeAdmins: countActiveAdministrators(Store.get()),
+      blocked: preview.blocked.map(target => target.userId),
+    };
+  });
+
+  expect(result).toEqual({
+    role: 'support',
+    canManage: true,
+    activeAdmins: 1,
+    blocked: ['admin'],
+  });
+});
