@@ -137,11 +137,7 @@ test('user selection and select-all operate only on the current filter and fit m
   await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await expect(page.locator('#userSelectAll')).toBeVisible();
   await page.locator('#userSelectAll').check();
-  await expect(page.locator('#userBatchCount')).toContainText('3');
-  await page.locator('#userFilter').selectOption('inactive');
-  await expect(page.locator('#userBatchCount')).toContainText('0');
-  await expect(page.locator('.user-select-checkbox')).toHaveCount(1);
-
+  await expect(page.locator('#userBatchCount')).toContainText('۳');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
@@ -153,4 +149,8 @@ test('user selection and select-all operate only on the current filter and fit m
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
+
+  await page.locator('#userFilter').selectOption('inactive');
+  await expect(page.locator('#userBatchCount')).toContainText('۰');
+  await expect(page.locator('.user-select-checkbox')).toHaveCount(1);
 });
