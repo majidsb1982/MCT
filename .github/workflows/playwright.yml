@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feature/**", "fix/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
       - name: Install test dependencies
         run: npm install
       - name: Run focused permission regression
-        run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js --project=desktop-chromium tests/user-bulk.spec.js
+        run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js tests/user-bulk.spec.js --project=desktop-chromium
 
   browser-tests:
     name: Desktop and mobile browser checks
