@@ -2463,9 +2463,16 @@ function getEffectivePermissions(user) {
   const role = user && user.role;
   const rolePermissions =
     role && Object.prototype.hasOwnProperty.call(ROLE_PERMS, role) ? ROLE_PERMS[role] : null;
-  return Object.fromEntries(
-    Object.keys(ROLE_PERMS.admin).map(permission => [permission, !!(rolePermissions && rolePermissions[permission])])
+  const effective = Object.fromEntries(
+    Object.keys(ROLE_PERMS.admin).map(permission => [
+      permission,
+      !!(rolePermissions && rolePermissions[permission]),
+    ])
   );
+  (Array.isArray(user && user.permissionGrants) ? user.permissionGrants : []).forEach(permission => {
+    if (Object.prototype.hasOwnProperty.call(effective, permission)) effective[permission] = true;
+  });
+  return effective;
 }
 function canUser(user, perm) {
   if (
@@ -2559,6 +2566,124 @@ async function restoreUser(userId, actor = currentUser()) {
   return true;
 }
 
+let userBatchInProgress = false;
+function getPersistedAdministrator(actor, data = Store.get()) {
+  const persisted = (data.users || []).find(user => actor && user.id === actor.id);
+  return persisted && canUser(persisted, 'settings') ? persisted : null;
+}
+function previewUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const data = Store.get();
+  const persistedActor = getPersistedAdministrator(actor, data);
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  const targets = ids.map(userId => {
+    const user = (data.users || []).find(item => item.id === userId);
+    let reason = '';
+    if (!persistedActor) reason = 'فقط مدیر فعال ثبت‌شده مجاز است';
+    else if (!user) reason = 'کاربر پیدا نشد';
+    else if (action === 'deactivate') {
+      if (user.status === 'inactive') reason = 'کاربر از قبل غیرفعال است';
+      else if (user.id === persistedActor.id) reason = 'غیرفعال‌سازی حساب مدیرِ واردشده مجاز نیست';
+      else if (canUser(user, 'settings') && countActiveAdministrators(data) <= 1)
+        reason = 'آخرین مدیر فعال قابل غیرفعال‌سازی نیست';
+    } else if (action === 'restore') {
+      if (user.status !== 'inactive') reason = 'کاربر از قبل فعال است';
+    } else if (action === 'grantCapability' || action === 'revokeCapability') {
+      const capability = payload && payload.capability;
+      if (
+        typeof capability !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, capability)
+      ) reason = 'قابلیت انتخاب‌شده معتبر نیست';
+      else {
+        const grants = Array.isArray(user.permissionGrants) ? user.permissionGrants : [];
+        const basePermissions = getEffectivePermissions({ ...user, permissionGrants: [] });
+        if (action === 'grantCapability') {
+          if (canUser(user, capability)) reason = 'این قابلیت از قبل فعال است';
+        } else if (!grants.includes(capability)) {
+          reason = basePermissions[capability]
+            ? 'مجوز پایهٔ نقش قابل لغو نیست'
+            : 'این قابلیت به‌صورت افزوده اعطا نشده است';
+        }
+      }
+    } else reason = 'نوع عملیات پشتیبانی نمی‌شود';
+    return {
+      userId,
+      name: user ? user.name : '',
+      eligible: !reason,
+      reason,
+      before: user
+        ? {
+            status: user.status || 'active',
+            role: user.role,
+            permissionGrants: Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [],
+          }
+        : null,
+    };
+  });
+  return {
+    action,
+    total: targets.length,
+    eligible: targets.filter(target => target.eligible),
+    blocked: targets.filter(target => !target.eligible),
+    targets,
+  };
+}
+async function applyUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  if (userBatchInProgress)
+    return {
+      success: 0,
+      failed: 0,
+      busy: true,
+      results: [],
+    };
+  userBatchInProgress = true;
+  const results = [];
+  try {
+    for (const userId of ids) {
+      const data = Store.get();
+      const persistedActor = getPersistedAdministrator(actor, data);
+      const preview = previewUserBatchAction([userId], action, payload, persistedActor);
+      const target = preview.targets[0];
+      if (!target || !target.eligible) {
+        results.push({ userId, success: false, reason: target ? target.reason : 'کاربر پیدا نشد' });
+        continue;
+      }
+      let ok = false;
+      if (action === 'deactivate') ok = await deactivateUser(userId, persistedActor);
+      else if (action === 'restore') ok = await restoreUser(userId, persistedActor);
+      else {
+        const user = (Store.get().users || []).find(item => item.id === userId);
+        if (!user || !getPersistedAdministrator(persistedActor)) {
+          results.push({ userId, success: false, reason: 'مجوز مدیر معتبر نیست' });
+          continue;
+        }
+        const previous = { ...user };
+        const grants = Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [];
+        if (action === 'grantCapability') grants.push(payload.capability);
+        else grants.splice(grants.indexOf(payload.capability), 1);
+        user.permissionGrants = [...new Set(grants)];
+        try {
+          ok = (await Store.save()) !== false;
+        } catch (error) {
+          ok = false;
+        }
+        if (!ok) {
+          Object.keys(user).forEach(key => delete user[key]);
+          Object.assign(user, previous);
+        } else render();
+      }
+      results.push({
+        userId,
+        success: ok,
+        reason: ok ? '' : 'ذخیره‌سازی ناموفق بود؛ تغییر بازگردانده شد',
+      });
+    }
+  } finally {
+    userBatchInProgress = false;
+  }
+  const success = results.filter(result => result.success).length;
+  return { success, failed: results.length - success, busy: false, results };
+}
 async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
