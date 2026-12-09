@@ -203,7 +203,7 @@ function periodForm() {
       toast('⚠️ دوره ذخیره نشد؛ اطلاعات قبلی حفظ شد');
       return;
     }
-    previewOverlay.remove();
+    o.remove();
     render();
     toast('✅ دوره ذخیره شد');
   };
@@ -1789,7 +1789,7 @@ function reassignMember(kind, mid) {
       toast('⚠️ تعیین مسئول ذخیره نشد؛ تقسیم قبلی حفظ شد');
       return;
     }
-    previewOverlay.remove();
+    o.remove();
     render();
   };
 }
