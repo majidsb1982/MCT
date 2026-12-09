@@ -255,6 +255,8 @@ nav button.on {
 }
 
 .toast {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
   position: fixed;
   bottom: 92px;
   right: 50%;
