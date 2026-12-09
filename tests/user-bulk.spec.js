@@ -149,7 +149,21 @@ test('user selection and select-all operate only on the current filter and fit m
       Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)
     ),
   }));
-  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
+  const overflow = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName,
+        id: element.id,
+        className: typeof element.className === 'string' ? element.className : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+      };
+    }).filter(element => element.width > 0 && element.right > window.innerWidth + 1).slice(0, 12)
+  );
+  console.log('bulk layout overflow diagnostics', JSON.stringify({ dimensions, overflow }));
+    expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
 
