@@ -134,7 +134,10 @@ test('user selection and select-all operate only on the current filter and fit m
     { id: 'inactive', name: 'غیرفعال', role: 'follow', status: 'inactive' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await expect(page.locator('.user-select-all-label')).toBeVisible();
   await page.locator('.user-select-all-label').click();
   await expect(page.locator('#userBatchCount')).toContainText('۴');
@@ -142,15 +145,19 @@ test('user selection and select-all operate only on the current filter and fit m
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
     toolbar: document.querySelector('#userBatchBar')?.getBoundingClientRect().width || 0,
+    filter: document.querySelector('#userFilter')?.getBoundingClientRect().width || 0,
+    filterContainer: document.querySelector('.user-bulk-controls')?.getBoundingClientRect().width || 0,
     touchTargets: [...document.querySelectorAll('#userBatchBar button')].map(button =>
       Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)
     ),
   }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.filter).toBeLessThanOrEqual(dimensions.filterContainer + 1);
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
 
   await page.locator('#userFilter').selectOption('inactive');
+  await expect(page.locator('.user-select-all-label')).toBeVisible();
   await expect(page.locator('#userBatchCount')).toContainText('۰');
   await expect(page.locator('.user-select-checkbox')).toHaveCount(1);
 });
@@ -187,12 +194,16 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await expect(page.locator('#userBatchConfirm')).toBeVisible();
   await expect(page.locator('body')).toContainText('پیگیر');
   await page.locator('#userBatchCancel').click();
+  await expect(page.locator('#userBatchConfirm')).toHaveCount(0);
 
   const status = await page.evaluate(() =>
     Store.get().users.find(user => user.id === 'follow').status
@@ -206,7 +217,10 @@ test('confirming a bulk action displays a per-user result', async ({ page }) => 
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await page.locator('#userBatchConfirm').click();

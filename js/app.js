@@ -2722,7 +2722,7 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
     (target.eligible ? 'قابل اجرا' : esc(target.reason)) +
     '</span></div>'
   ).join('');
-  const o = modal(
+  const previewDialog = modal(
     '<h3 style="font-weight:800">' + esc(actionLabels[action] || 'بازبینی عملیات') + '</h3>' +
     '<p class="role-hint">پیش از تأیید، همهٔ کاربران و موارد مسدودشده را بررسی کنید. هنوز هیچ تغییری اعمال نشده است.</p>' +
     '<div class="user-batch-preview-list">' + (rows || '<p>کاربری انتخاب نشده است.</p>') + '</div>' +
@@ -2732,9 +2732,11 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
     (preview.eligible.length ? '' : 'disabled') +
     '>تأیید و اجرا</button><button type="button" class="btn ghost" id="userBatchCancel">انصراف</button></div>'
   );
-  const cancel = o.querySelector('#userBatchCancel');
-  if (cancel) cancel.onclick = () => o.remove();
-  const confirm = o.querySelector('#userBatchConfirm');
+  const previewPanel = previewDialog.panel || previewDialog;
+  const previewOverlay = previewDialog.overlay || previewPanel;
+  const cancel = previewPanel.querySelector('#userBatchCancel');
+  if (cancel) cancel.onclick = () => previewOverlay.remove();
+  const confirm = previewPanel.querySelector('#userBatchConfirm');
   if (confirm) confirm.onclick = async () => {
     confirm.disabled = true;
     const eligibleIds = preview.eligible.map(target => target.userId);
@@ -2744,7 +2746,7 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
       ...result.results.filter(item => !item.success).map(item => item.userId),
     ];
     window._mctSelectedUserIds = new Set(failedIds);
-    o.remove();
+    previewOverlay.remove();
     render();
     const resultRows = [
       ...preview.blocked.map(target =>
@@ -2760,15 +2762,17 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
           '</span></div>';
       }),
     ].join('');
-    const summary = modal(
+    const resultDialog = modal(
       '<h3 style="font-weight:800">نتیجهٔ عملیات گروهی</h3>' +
       '<p class="role-hint">موفق: ' + Jalali.toFa(result.success) +
       ' · ناموفق یا مسدود: ' + Jalali.toFa(preview.blocked.length + result.failed) + '</p>' +
       '<div class="user-batch-preview-list">' + resultRows + '</div>' +
       '<button type="button" class="btn p" id="userBatchResultClose" style="width:100%;margin-top:10px">بستن</button>'
     );
-    const close = summary.querySelector('#userBatchResultClose');
-    if (close) close.onclick = () => summary.remove();
+    const resultPanel = resultDialog.panel || resultDialog;
+    const resultOverlay = resultDialog.overlay || resultPanel;
+    const close = resultPanel.querySelector('#userBatchResultClose');
+    if (close) close.onclick = () => resultOverlay.remove();
   };
   return true;
 }
