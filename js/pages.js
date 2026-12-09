@@ -2173,16 +2173,16 @@ Pages.settings = function (el) {
             esc(roleLabel) +
             ' · ' +
             (inactive ? 'غیرفعال' : 'فعال') +
-            '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\\'' +
+            '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\'' +
             u.id +
-            '\\')">ویرایش</button>' +
+            '\')">ویرایش</button>' +
             (inactive
-              ? '<button type="button" class="btn sm p" onclick="restoreUser(\\'' +
+              ? '<button type="button" class="btn sm p" onclick="restoreUser(\'' +
                 u.id +
-                '\\')">بازیابی</button>'
-              : '<button type="button" class="btn sm d" onclick="delUser(\\'' +
+                '\')">بازیابی</button>'
+              : '<button type="button" class="btn sm d" onclick="delUser(\'' +
                 u.id +
-                '\\')">غیرفعال‌سازی</button>') +
+                '\')">غیرفعال‌سازی</button>') +
             '</div>'
           );
         })
