@@ -538,3 +538,26 @@ body.privacy img.avatar {
     min-height: 40px;
   }
 }
+
+
+/* Administrator-only audit history */
+.admin-audit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--br, rgba(100, 116, 139, .2));
+}
+.admin-audit-row:last-child {
+  border-bottom: 0;
+}
+.admin-audit-row > div {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.admin-audit-row time {
+  flex: 0 1 auto;
+  text-align: left;
+}
