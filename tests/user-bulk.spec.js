@@ -135,8 +135,8 @@ test('user selection and select-all operate only on the current filter and fit m
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
-  await expect(page.locator('#userSelectAll')).toBeVisible();
-  await page.locator('#userSelectAll').check();
+  await expect(page.locator('.user-select-all-label')).toBeVisible();
+  await page.locator('.user-select-all-label').click();
   await expect(page.locator('#userBatchCount')).toContainText('۴');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -188,7 +188,7 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
-  await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
+  await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await expect(page.locator('#userBatchConfirm')).toBeVisible();
   await expect(page.locator('body')).toContainText('پیگیر');
@@ -207,7 +207,7 @@ test('confirming a bulk action displays a per-user result', async ({ page }) => 
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
-  await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
+  await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await page.locator('#userBatchConfirm').click();
 
