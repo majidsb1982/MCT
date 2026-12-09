@@ -135,6 +135,9 @@ test('user selection and select-all operate only on the current filter and fit m
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await expect(page.locator('.user-select-all-label')).toBeVisible();
   await page.locator('.user-select-all-label').click();
   await expect(page.locator('#userBatchCount')).toContainText('۴');
@@ -188,6 +191,9 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await expect(page.locator('#userBatchConfirm')).toBeVisible();
@@ -208,6 +214,9 @@ test('confirming a bulk action displays a per-user result', async ({ page }) => 
   ]);
 
   await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
   await page.locator('.user-select-label:has(.user-select-checkbox[data-user-id="follow"])').click();
   await page.locator('#userBatchDeactivate').click();
   await page.locator('#userBatchConfirm').click();
