@@ -170,6 +170,7 @@ header {
 input,
 select,
 textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 11px 13px;
   border: 1.5px solid var(--ln);
