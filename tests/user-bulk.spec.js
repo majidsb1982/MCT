@@ -145,6 +145,7 @@ test('user selection and select-all operate only on the current filter and fit m
     viewport: document.documentElement.clientWidth,
     page: document.documentElement.scrollWidth,
     toolbar: document.querySelector('#userBatchBar')?.getBoundingClientRect().width || 0,
+    toast: (() => { const rect = document.querySelector('.toast')?.getBoundingClientRect(); return rect ? { left: rect.left, right: rect.right, width: rect.width } : null; })(),
     touchTargets: [...document.querySelectorAll('#userBatchBar button')].map(button =>
       Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)
     ),
@@ -165,6 +166,8 @@ test('user selection and select-all operate only on the current filter and fit m
   console.log('bulk layout overflow diagnostics', JSON.stringify({ dimensions, overflow }));
     expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
+  expect(dimensions.toast?.left ?? 0).toBeGreaterThanOrEqual(-1);
+  expect(dimensions.toast?.right ?? dimensions.viewport).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
 
   await page.locator('#userFilter').selectOption('inactive');
