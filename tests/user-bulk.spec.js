@@ -193,6 +193,7 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
   await expect(page.locator('#userBatchConfirm')).toBeVisible();
   await expect(page.locator('body')).toContainText('پیگیر');
   await page.locator('#userBatchCancel').click();
+  await expect(page.locator('#userBatchConfirm')).toHaveCount(0);
 
   const status = await page.evaluate(() =>
     Store.get().users.find(user => user.id === 'follow').status
