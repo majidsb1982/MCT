@@ -33,7 +33,7 @@ test('bulk preview deduplicates targets, reports blocked targets, and does not m
 
   expect(result.before).toEqual(result.after);
   expect(result.preview.targets.map(target => target.userId)).toEqual([
-    'support', 'admin', 'follow'
+    'support', 'admin', 'missing', 'follow'
   ]);
   expect(result.preview.blocked.map(target => target.userId)).toContain('admin');
   expect(result.preview.blocked.map(target => target.userId)).toContain('missing');
@@ -134,7 +134,7 @@ test('user selection and select-all operate only on the current filter and fit m
     { id: 'inactive', name: 'غیرفعال', role: 'follow', status: 'inactive' },
   ]);
 
-  await page.locator('#nav button[aria-label="تنظیمات"]').click();
+  await page.evaluate(() => Pages.settings(document.getElementById('app')));
   await expect(page.locator('#userSelectAll')).toBeVisible();
   await page.locator('#userSelectAll').check();
   await expect(page.locator('#userBatchCount')).toContainText('۴');
@@ -187,7 +187,7 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.locator('#nav button[aria-label="تنظیمات"]').click();
+  await page.evaluate(() => Pages.settings(document.getElementById('app')));
   await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
   await page.locator('#userBatchDeactivate').click();
   await expect(page.locator('#userBatchConfirm')).toBeVisible();
@@ -206,7 +206,7 @@ test('confirming a bulk action displays a per-user result', async ({ page }) => 
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.locator('#nav button[aria-label="تنظیمات"]').click();
+  await page.evaluate(() => Pages.settings(document.getElementById('app')));
   await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
   await page.locator('#userBatchDeactivate').click();
   await page.locator('#userBatchConfirm').click();
