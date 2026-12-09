@@ -2514,6 +2514,50 @@ function requirePerm(perm, msg) {
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
 }
+function isActiveAdministrator(user) {
+  return !!user && user.role === 'admin' && user.status !== 'inactive';
+}
+function sanitizeAdminAuditState(state) {
+  if (!state || typeof state !== 'object') return null;
+  const grants = Array.isArray(state.permissionGrants)
+    ? [...new Set(state.permissionGrants.filter(permission =>
+        typeof permission === 'string' &&
+        Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, permission)
+      ))]
+    : [];
+  return {
+    status: state.status === 'inactive' ? 'inactive' : 'active',
+    role: typeof state.role === 'string' ? state.role.slice(0, 40) : '',
+    permissionGrants: grants,
+  };
+}
+function appendAdminAuditEvent(input) {
+  if (!input || input.outcome !== 'success') return null;
+  const data = Store.get();
+  const actor = (data.users || []).find(user => user && user.id === input.actorId);
+  const allowedActions = ['user.deactivate', 'user.restore', 'permission.grant', 'permission.revoke'];
+  if (!actor || !canUser(actor, 'settings') || !allowedActions.includes(input.action)) return null;
+  const targetIds = [...new Set(
+    (Array.isArray(input.targetIds) ? input.targetIds : [])
+      .filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128)
+  )].slice(0, 50);
+  if (!targetIds.length) return null;
+  const parsedDate = input.occurredAt ? new Date(input.occurredAt) : new Date();
+  const event = {
+    id: Store.uid(),
+    actorId: actor.id,
+    action: input.action,
+    targetIds,
+    before: sanitizeAdminAuditState(input.before),
+    after: sanitizeAdminAuditState(input.after),
+    occurredAt: Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString(),
+    outcome: 'success',
+  };
+  data.adminAuditLog = Array.isArray(data.adminAuditLog) ? data.adminAuditLog : [];
+  data.adminAuditLog.unshift(event);
+  if (data.adminAuditLog.length > 200) data.adminAuditLog = data.adminAuditLog.slice(0, 200);
+  return event;
+}
 function countActiveAdministrators(data = Store.get()) {
   const users = data && Array.isArray(data.users) ? data.users : [];
   return users.filter(user => user && user.role === 'admin' && user.status !== 'inactive').length;
@@ -2536,10 +2580,26 @@ async function deactivateUser(userId, actor = currentUser()) {
     return false;
   }
   const previous = { ...target };
+  const previousAudit = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : [];
   let saved = false;
   target.status = 'inactive';
   target.deactivatedAt = new Date().toISOString();
   target.deactivatedBy = persistedActor.id;
+  const auditEvent = appendAdminAuditEvent({
+    actorId: persistedActor.id,
+    action: 'user.deactivate',
+    targetIds: [target.id],
+    before: previous,
+    after: target,
+    occurredAt: target.deactivatedAt,
+    outcome: 'success',
+  });
+  if (!auditEvent) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    return false;
+  }
   try {
     saved = (await Store.save()) !== false;
   } catch (error) {
@@ -2548,6 +2608,7 @@ async function deactivateUser(userId, actor = currentUser()) {
   if (!saved) {
     Object.keys(target).forEach(key => delete target[key]);
     Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
     toast('⚠️ غیرفعال‌سازی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
     return false;
   }
@@ -2565,9 +2626,24 @@ async function restoreUser(userId, actor = currentUser()) {
   const target = (data.users || []).find(user => user.id === userId);
   if (!target || target.status !== 'inactive') return false;
   const previous = { ...target };
+  const previousAudit = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : [];
   target.status = 'active';
   delete target.deactivatedAt;
   delete target.deactivatedBy;
+  const auditEvent = appendAdminAuditEvent({
+    actorId: persistedActor.id,
+    action: 'user.restore',
+    targetIds: [target.id],
+    before: previous,
+    after: target,
+    outcome: 'success',
+  });
+  if (!auditEvent) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    return false;
+  }
   let saved = false;
   try {
     saved = (await Store.save()) !== false;
@@ -2577,6 +2653,7 @@ async function restoreUser(userId, actor = currentUser()) {
   if (!saved) {
     Object.keys(target).forEach(key => delete target[key]);
     Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
     toast('⚠️ بازیابی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
     return false;
   }
@@ -2678,10 +2755,28 @@ async function applyUserBatchAction(userIds, action, payload = {}, actor = curre
           continue;
         }
         const previous = { ...user };
+        const previousAudit = Array.isArray(Store.get().adminAuditLog)
+          ? Store.get().adminAuditLog.slice()
+          : [];
         const grants = Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [];
         if (action === 'grantCapability') grants.push(payload.capability);
         else grants.splice(grants.indexOf(payload.capability), 1);
         user.permissionGrants = [...new Set(grants)];
+        const auditEvent = appendAdminAuditEvent({
+          actorId: persistedActor.id,
+          action: action === 'grantCapability' ? 'permission.grant' : 'permission.revoke',
+          targetIds: [userId],
+          before: previous,
+          after: user,
+          outcome: 'success',
+        });
+        if (!auditEvent) {
+          Object.keys(user).forEach(key => delete user[key]);
+          Object.assign(user, previous);
+          Store.get().adminAuditLog = previousAudit;
+          results.push({ userId, success: false, reason: 'ثبت سابقهٔ مدیریتی ممکن نشد' });
+          continue;
+        }
         try {
           ok = (await Store.save()) !== false;
         } catch (error) {
@@ -2690,6 +2785,7 @@ async function applyUserBatchAction(userIds, action, payload = {}, actor = curre
         if (!ok) {
           Object.keys(user).forEach(key => delete user[key]);
           Object.assign(user, previous);
+          Store.get().adminAuditLog = previousAudit;
         } else render();
       }
       results.push({
@@ -4185,6 +4281,8 @@ window.editTemplates = editTemplates;
 window.toggleAutoTheme = toggleAutoTheme;
 window.logActivity = logActivity;
 window.storageInfo = storageInfo;
+window.isActiveAdministrator = isActiveAdministrator;
+window.appendAdminAuditEvent = appendAdminAuditEvent;
 window.careQueue = careQueue;
 window.startSpeech = startSpeech;
 window.enableNotifs = enableNotifs;
