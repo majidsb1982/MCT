@@ -1999,6 +1999,9 @@ Pages.settings = function (el) {
           '</select><button type="button" class="btn sm d" id="userBatchDeactivate">غیرفعال‌سازی</button><button type="button" class="btn sm p" id="userBatchRestore">بازیابی</button><button type="button" class="btn sm ghost" id="userBatchGrant">اعطای مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchRevoke">لغو مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchClear">پاک‌کردن انتخاب</button></div></div>'
       : '') +
     '<div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    (currentUser() && currentUser().role === 'admin' && currentUser().status !== 'inactive'
+      ? '<div class="card" id="adminAuditCard"><h3>🛡 سوابق مدیریتی</h3><p class="role-hint">فقط مدیر فعال می‌تواند این سوابق را مشاهده کند.</p><div id="adminAuditList"></div></div>'
+      : '') +
     '<div class="card"><h3>💾 پشتیبان و بازیابی</h3><div class="row"><button class="btn p" style="flex:1" onclick="backup()">⬇️ پشتیبان</button><button class="btn ghost" style="flex:1" onclick="document.getElementById(\'rf\').click()">⬆️ بازیابی</button><input type="file" id="rf" class="sr" accept=".json" onchange="restore(this)"></div>' +
     '<button class="btn g" style="width:100%;margin-top:8px" onclick="shareBackup()">📤 ارسال داده برای همگام‌سازی</button></div>' +
     '<div class="card"><h3>ℹ️ درباره</h3><p class="stat-line">My-Class-Track — نسخه ۱۲۹ (بازبینی کامل، رفع اشکال و بهبود کاربردپذیری) — کاملاً آفلاین<br>حجم داده: ' +
@@ -2239,6 +2242,42 @@ Pages.settings = function (el) {
     window._mctSelectedUserIds.clear();
     render();
   };
+  const auditList = document.getElementById('adminAuditList');
+  if (auditList) {
+    const auditActions = {
+      'user.deactivate': 'غیرفعال‌سازی کاربر',
+      'user.restore': 'بازیابی کاربر',
+      'permission.grant': 'اعطای مجوز افزوده',
+      'permission.revoke': 'لغو مجوز افزوده',
+    };
+    const usersById = new Map((d.users || []).map(user => [user.id, user]));
+    auditList.innerHTML =
+      (Array.isArray(d.adminAuditLog) ? d.adminAuditLog : [])
+        .slice(0, 20)
+        .map(event => {
+          const actor = usersById.get(event.actorId);
+          const targets = (event.targetIds || [])
+            .map(id => {
+              const target = usersById.get(id);
+              return target ? target.name : id;
+            })
+            .join('، ');
+          const date = new Date(event.occurredAt);
+          const stamp = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('fa-IR');
+          return (
+            '<div class="admin-audit-row"><div><b>' +
+            esc(auditActions[event.action] || 'عملیات مدیریتی') +
+            '</b><div class="stat-line">انجام‌دهنده: ' +
+            esc(actor ? actor.name : event.actorId) +
+            ' · هدف: ' +
+            esc(targets) +
+            '</div></div><time class="stat-line">' +
+            esc(stamp) +
+            '</time></div>'
+          );
+        })
+        .join('') || '<p class="stat-line">هنوز رویداد مدیریتی ثبت نشده است.</p>';
+  }
   const addU = document.getElementById('btnAddUser');
   if (addU) addU.onclick = () => userForm();
   const outU = document.getElementById('btnLogout');
