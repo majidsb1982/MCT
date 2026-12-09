@@ -34,3 +34,14 @@ Do not connect real group data to a backend until these controls are designed an
 - Importing a v25 backup applies the same lifecycle migration before the data is persisted.
 - This schema step does not yet deactivate or delete users; soft-deactivation, restoration, and last-active-administrator protection are delivered in the next user-management step.
 - The application remains local-first. This status field is application state, not server-enforced authentication or authorization.
+
+
+## مدیریت گروهی و مجوزهای افزوده
+
+- `permissionGrants` is an additive per-user capability list. Effective permissions are the union of the user's existing role permissions and explicitly granted capabilities; the base role is preserved.
+- Revocation removes only a matching additive grant. It cannot remove a capability supplied by the base role.
+- `previewUserBatchAction(userIds, action, payload, actor)` normalizes unique target IDs and returns eligible and blocked targets with reasons without mutating state.
+- `applyUserBatchAction(...)` rechecks the persisted administrator and target constraints immediately before each target, persists sequentially, and returns a per-target result. A failed save rolls back that target.
+- The administrator count is based on active users whose base role is `admin`; an additive `settings` grant does not convert another role into an administrator for last-admin protection.
+- Selection is scoped to the current user-list filter; changing the filter clears selection. Bulk operations require a preview and explicit confirmation.
+- These are local application controls only. They are not server-enforced authorization.
