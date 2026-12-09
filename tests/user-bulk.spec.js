@@ -157,6 +157,7 @@ test('user selection and select-all operate only on the current filter and fit m
   expect(dimensions.touchTargets.every(size => size >= 32)).toBe(true);
 
   await page.locator('#userFilter').selectOption('inactive');
+  await expect(page.locator('.user-select-all-label')).toBeVisible();
   await expect(page.locator('#userBatchCount')).toContainText('۰');
   await expect(page.locator('.user-select-checkbox')).toHaveCount(1);
 });
