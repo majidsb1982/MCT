@@ -32,7 +32,7 @@ Do not connect real group data to a backend until these controls are designed an
 - User records now carry a `status` field: legacy users without an explicit status are migrated to `active`.
 - The v25 → v26 migration preserves user IDs, names, roles, PIN hashes, legacy PIN values, and the current-user reference.
 - Importing a v25 backup applies the same lifecycle migration before the data is persisted.
-- This schema step does not yet deactivate or delete users; soft-deactivation, restoration, and last-active-administrator protection are delivered in the next user-management step.
+- User lifecycle operations use soft-deactivation and restoration; records and history are retained, and the last active base-role administrator is protected.
 - The application remains local-first. This status field is application state, not server-enforced authentication or authorization.
 
 
@@ -45,3 +45,13 @@ Do not connect real group data to a backend until these controls are designed an
 - The administrator count is based on active users whose base role is `admin`; an additive `settings` grant does not convert another role into an administrator for last-admin protection.
 - Selection is scoped to the current user-list filter; changing the filter clears selection. Bulk operations require a preview and explicit confirmation.
 - These are local application controls only. They are not server-enforced authorization.
+
+
+## Administrative audit history (schema v27)
+
+- `adminAuditLog` is a dedicated, bounded collection (latest 200 events) separate from the general activity feed.
+- Events contain only stable actor/target IDs, a whitelisted action, timestamp, success outcome, and minimal before/after status, role, and additive permission grants.
+- PINs, PIN hashes, private notes, member health details, and full user records are never copied into audit events.
+- Lifecycle and additive permission changes append their audit event before the same `Store.save()` call; if persistence fails, both the user mutation and the audit event are rolled back.
+- Audit history is included in backup export/import and migrated from schema v26 to v27.
+- The audit view is rendered only for an active user whose base role is `admin`. This remains local-browser accountability, not tamper-proof server audit logging.
