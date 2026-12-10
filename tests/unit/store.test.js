@@ -85,10 +85,11 @@ assert.ok(Store, 'core.js should expose window.Store');
 test('Store.load initializes with default data when no localStorage', async () => {
   const data = Store.get();
   assert.ok(data);
-  assert.strictEqual(data.v, 25);
+  assert.strictEqual(data.v, 27);
   assert.ok(Array.isArray(data.members));
   assert.ok(Array.isArray(data.classes));
   assert.ok(data.settings);
+  assert.strictEqual(data.users[0].status, 'active');
 });
 
 test('Store.save and Store.get round-trip', async () => {
@@ -257,3 +258,111 @@ test('queued save snapshots reflect rollback from an earlier failed write', asyn
 });
 
 console.log('✅ Store layer unit tests completed successfully');
+
+
+test('schema v25 migration marks existing users active without changing identity, role, or PIN material', async () => {
+  const legacyUsers = [
+    {
+      id: 'legacy-admin',
+      name: 'مدیر قدیمی',
+      role: 'admin',
+      pinHash: { h: 'unchanged-hash', s: 'unchanged-salt', i: 1200 },
+    },
+    { id: 'legacy-support', name: 'حامی قدیمی', role: 'support', pin: '2468' },
+    { id: 'legacy-follow', name: 'پیگیر قدیمی', role: 'follow' },
+    { id: 'legacy-view', name: 'مشاهده‌گر قدیمی', role: 'view' },
+  ];
+  const fixture = {
+    v: 25,
+    users: legacyUsers,
+    currentUserId: 'legacy-support',
+    members: [],
+    classes: [],
+    settings: {},
+  };
+
+  localStorage.clear();
+  localStorage.setItem('mct:data', JSON.stringify(fixture));
+  await import('../../js/core.js?user-lifecycle-migration-test');
+
+  const migrated = globalThis.window.Store.get();
+  assert.strictEqual(migrated.v, 27);
+  assert.strictEqual(migrated.currentUserId, 'legacy-support');
+  assert.deepStrictEqual(
+    migrated.users.map(user => ({
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      status: user.status,
+      pin: user.pin,
+      pinHash: user.pinHash,
+    })),
+    [
+      {
+        id: 'legacy-admin',
+        name: 'مدیر قدیمی',
+        role: 'admin',
+        status: 'active',
+        pin: undefined,
+        pinHash: { h: 'unchanged-hash', s: 'unchanged-salt', i: 1200 },
+      },
+      {
+        id: 'legacy-support',
+        name: 'حامی قدیمی',
+        role: 'support',
+        status: 'active',
+        pin: '2468',
+        pinHash: undefined,
+      },
+      {
+        id: 'legacy-follow',
+        name: 'پیگیر قدیمی',
+        role: 'follow',
+        status: 'active',
+        pin: undefined,
+        pinHash: undefined,
+      },
+      {
+        id: 'legacy-view',
+        name: 'مشاهده‌گر قدیمی',
+        role: 'view',
+        status: 'active',
+        pin: undefined,
+        pinHash: undefined,
+      },
+    ]
+  );
+  assert.strictEqual(
+    await globalThis.window.Store.importObj({
+      ...fixture,
+      users: legacyUsers.map(user => ({ ...user })),
+    }),
+    true
+  );
+  const imported = globalThis.window.Store.get();
+  assert.strictEqual(imported.v, 27);
+  assert.strictEqual(imported.users.every(user => user.status === 'active'), true);
+  assert.strictEqual(imported.currentUserId, 'legacy-support');
+
+});
+
+
+test('schema v26 migration initializes a dedicated administrative audit log', async () => {
+  const fixture = {
+    v: 26,
+    users: [{ id: 'legacy-admin', name: 'مدیر', role: 'admin', status: 'inactive' }],
+    currentUserId: 'legacy-admin',
+    members: [],
+    classes: [],
+    settings: {},
+  };
+  localStorage.clear();
+  localStorage.setItem('mct:data', JSON.stringify(fixture));
+  await import('../../js/core.js?admin-audit-migration');
+
+  const migrated = globalThis.window.Store.get();
+  assert.strictEqual(migrated.v, 27);
+  assert.deepStrictEqual(migrated.adminAuditLog, []);
+  assert.strictEqual(migrated.users[0].status, 'inactive');
+  assert.strictEqual(migrated.currentUserId, 'legacy-admin');
+});
