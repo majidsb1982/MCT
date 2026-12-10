@@ -366,3 +366,31 @@ test('schema v26 migration initializes a dedicated administrative audit log', as
   assert.strictEqual(migrated.users[0].status, 'inactive');
   assert.strictEqual(migrated.currentUserId, 'legacy-admin');
 });
+
+
+test('administrative audit history survives validated backup import', async () => {
+  localStorage.clear();
+  await import('../../js/core.js?admin-audit-backup-roundtrip');
+
+  const event = {
+    id: 'audit-backup-1',
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-user'],
+    before: { status: 'active', role: 'view', permissionGrants: [] },
+    after: { status: 'inactive', role: 'view', permissionGrants: [] },
+    occurredAt: '2026-12-10T08:00:00.000Z',
+    outcome: 'success',
+  };
+  const imported = await globalThis.window.Store.importObj({
+    v: 27,
+    members: [],
+    users: [{ id: 'audit-admin', name: 'مدیر', role: 'admin', status: 'active' }],
+    currentUserId: 'audit-admin',
+    adminAuditLog: [event],
+    settings: {},
+  });
+
+  assert.strictEqual(imported, true);
+  assert.deepStrictEqual(globalThis.window.Store.get().adminAuditLog, [event]);
+});
