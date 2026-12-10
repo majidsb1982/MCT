@@ -2008,3 +2008,28 @@ test('message templates stay open and unchanged when async save fails', async ({
   expect(outcome.modalOpen).toBeTruthy();
   expect(outcome.templates).toBe(outcome.before);
 });
+
+
+test('focus mode setting rolls back and reports failure when async persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const d = Store.get();
+    d.settings.focusMode = false;
+    document.body.classList.remove('focus-on');
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      await toggleFocusMode();
+      return {
+        focusMode: Store.get().settings.focusMode,
+        bodyEnabled: document.body.classList.contains('focus-on'),
+        toast: document.querySelector('#toast')?.textContent || '',
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(result.focusMode).toBe(false);
+  expect(result.bodyEnabled).toBe(false);
+  expect(result.toast).toContain('ذخیره');
+});
