@@ -2,9 +2,18 @@ name: MCT Browser and Visual Checks
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "ci/**"]
   pull_request:
     branches: [main]
+    paths:
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'sw.js'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
   workflow_dispatch:
 
 permissions:
