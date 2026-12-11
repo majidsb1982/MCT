@@ -394,3 +394,52 @@ test('administrative audit history survives validated backup import', async () =
   assert.strictEqual(imported, true);
   assert.deepStrictEqual(globalThis.window.Store.get().adminAuditLog, [event]);
 });
+
+
+test('backup import strips private fields from untrusted administrative audit events', async () => {
+  localStorage.clear();
+  await import('../../js/core.js?sanitize-imported-admin-audit');
+
+  const imported = await globalThis.window.Store.importObj({
+    v: 27,
+    members: [],
+    users: [{ id: 'audit-admin', name: 'مدیر', role: 'admin', status: 'active' }],
+    currentUserId: 'audit-admin',
+    settings: {},
+    adminAuditLog: [{
+      id: 'audit-import-1',
+      actorId: 'audit-admin',
+      action: 'user.deactivate',
+      targetIds: ['audit-target'],
+      before: {
+        status: 'active',
+        role: 'view',
+        permissionGrants: ['reports'],
+        pin: '1234',
+        privateNote: 'یادداشت محرمانه',
+      },
+      after: {
+        status: 'inactive',
+        role: 'view',
+        permissionGrants: [],
+        pinHash: 'secret-hash',
+      },
+      occurredAt: '2026-12-11T08:00:00.000Z',
+      outcome: 'success',
+      privateNote: 'یادداشت محرمانه',
+      credential: 'secret-token',
+    }],
+  });
+
+  assert.strictEqual(imported, true);
+  assert.deepStrictEqual(globalThis.window.Store.get().adminAuditLog, [{
+    id: 'audit-import-1',
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-target'],
+    before: { status: 'active', role: 'view', permissionGrants: ['reports'] },
+    after: { status: 'inactive', role: 'view', permissionGrants: [] },
+    occurredAt: '2026-12-11T08:00:00.000Z',
+    outcome: 'success',
+  }]);
+});
