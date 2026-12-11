@@ -1108,14 +1108,26 @@ function humanHamiSummary() {
   $('#hsSh', o).onclick = () => shareNative(text, 'خلاصه حامی');
   logActivity('خلاصه انسانی برای حامی');
 }
-function toggleFocusMode() {
+async function toggleFocusMode() {
   const d = Store.get();
-  d.settings.focusMode = !d.settings.focusMode;
-  Store.save();
+  const previous = !!d.settings.focusMode;
+  d.settings.focusMode = !previous;
+  let saved = false;
+  try {
+    saved = await Store.save();
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    d.settings.focusMode = previous;
+    toast('ذخیرهٔ حالت تمرکز انجام نشد؛ تغییرات حفظ نشد');
+    return false;
+  }
   document.body.classList.toggle('focus-on', !!d.settings.focusMode);
   toast(d.settings.focusMode ? '🎯 حالت تمرکز پشت در روشن' : 'حالت تمرکز خاموش');
   if (route === 'entry') renderEntry();
   else render();
+  return true;
 }
 function toggleA11y() {
   const d = Store.get();
