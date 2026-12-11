@@ -48,12 +48,17 @@ function migrateUserLifecycle(target) {
   return target;
 }
 
+const ADMIN_AUDIT_CAPABILITIES = new Set([
+  'home', 'attend', 'fees', 'members', 'homework', 'tasks', 'settings', 'help',
+  'more', 'reports', 'privateNotes', 'delete', 'backup', 'report', 'shareSupport', 'edit',
+]);
+
 function sanitizeImportedAdminAuditState(state) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
   const permissionGrants = Array.isArray(state.permissionGrants)
     ? [...new Set(
         state.permissionGrants
-          .filter(permission => typeof permission === 'string' && permission.length > 0 && permission.length <= 64)
+          .filter(permission => ADMIN_AUDIT_CAPABILITIES.has(permission))
           .slice(0, 50)
       )]
     : [];
