@@ -208,7 +208,7 @@ test('backup import strips private fields from untrusted administrative audit ev
         before: {
           status: 'active',
           role: 'view',
-          permissionGrants: ['reports'],
+          permissionGrants: ['reports', 'credential-secret'],
           pin: '1234',
           privateNote: 'یادداشت محرمانه',
         },
