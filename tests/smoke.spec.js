@@ -2019,8 +2019,9 @@ test('focus mode setting rolls back and reports failure when async persistence f
     const originalSave = Store.save;
     Store.save = async () => false;
     try {
-      await toggleFocusMode();
+      const toggled = await toggleFocusMode();
       return {
+        toggled,
         focusMode: Store.get().settings.focusMode,
         bodyEnabled: document.body.classList.contains('focus-on'),
         toast: document.querySelector('#toast')?.textContent || '',
@@ -2029,6 +2030,7 @@ test('focus mode setting rolls back and reports failure when async persistence f
       Store.save = originalSave;
     }
   });
+  expect(result.toggled).toBe(false);
   expect(result.focusMode).toBe(false);
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
