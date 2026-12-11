@@ -348,3 +348,9 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 5. فقط پس از موفقیت gateهای لازم و بازبینی diff ادغام انجام شود؛ merge خودکار فعال نشود.
 6. هیچ تستی حذف یا تضعیف نشود، دادهٔ واقعی کاربران دستکاری نشود و هیچ نوشتنی مستقیم روی main انجام نشود.
 7. این snapshot وضعیت نهایی محصول نیست؛ مدیریت کاربران، گروهی، audit و بررسی کاربردپذیری واقعی موبایل تا ادغام و آزمون موفق همچنان در جریان‌اند.
+
+
+## TDD red-proof branch — 2026-12-11
+- Temporary isolated branch `fix/focus-save-red-proof-2026-12-11` is based on the test-only focus-save commit `0c5260ed56a51481f5d54cbdb314482cd7d36bd6`.
+- At this point `toggleFocusMode()` still calls `Store.save()` without awaiting it; the behavioral regression is present, and no production fix is included.
+- This branch exists only to obtain a recorded failing browser run for the PR #64 regression after the earlier browser job was cancelled. Do not merge this proof branch.
