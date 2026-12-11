@@ -48,8 +48,55 @@ function migrateUserLifecycle(target) {
   return target;
 }
 
+function sanitizeImportedAdminAuditState(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const permissionGrants = Array.isArray(state.permissionGrants)
+    ? [...new Set(
+        state.permissionGrants
+          .filter(permission => typeof permission === 'string' && permission.length > 0 && permission.length <= 64)
+          .slice(0, 50)
+      )]
+    : [];
+  return {
+    status: state.status === 'inactive' ? 'inactive' : 'active',
+    role: typeof state.role === 'string' ? state.role.slice(0, 40) : '',
+    permissionGrants,
+  };
+}
+
+function sanitizeImportedAdminAuditEvent(event) {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return null;
+  const allowedActions = ['user.deactivate', 'user.restore', 'permission.grant', 'permission.revoke'];
+  if (
+    typeof event.id !== 'string' || !event.id.length || event.id.length > 128 ||
+    typeof event.actorId !== 'string' || !event.actorId.length || event.actorId.length > 128 ||
+    !allowedActions.includes(event.action) ||
+    event.outcome !== 'success' ||
+    !Array.isArray(event.targetIds)
+  ) return null;
+
+  const targetIds = [...new Set(
+    event.targetIds.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128)
+  )].slice(0, 50);
+  const occurredAt = new Date(event.occurredAt);
+  if (!targetIds.length || Number.isNaN(occurredAt.getTime())) return null;
+
+  return {
+    id: event.id,
+    actorId: event.actorId,
+    action: event.action,
+    targetIds,
+    before: sanitizeImportedAdminAuditState(event.before),
+    after: sanitizeImportedAdminAuditState(event.after),
+    occurredAt: occurredAt.toISOString(),
+    outcome: 'success',
+  };
+}
+
 function migrateAdminAudit(target) {
-  target.adminAuditLog = Array.isArray(target.adminAuditLog) ? target.adminAuditLog : [];
+  target.adminAuditLog = Array.isArray(target.adminAuditLog)
+    ? target.adminAuditLog.map(sanitizeImportedAdminAuditEvent).filter(Boolean).slice(0, 200)
+    : [];
   if (Number(target.v) < 27) target.v = 27;
   return target;
 }
