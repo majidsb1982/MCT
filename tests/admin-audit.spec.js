@@ -25,7 +25,7 @@ test('admin audit events contain only sanitized identity and permission state', 
       before: {
         status: 'active',
         role: 'follow',
-        permissionGrants: ['reports'],
+        permissionGrants: ['reports', 'credential-secret'],
         pin: '1234',
         pinHash: { h: 'secret-hash', s: 'secret-salt' },
         privateNotes: 'یادداشت محرمانه',
