@@ -134,7 +134,7 @@ test('user selection and select-all operate only on the current filter and fit m
     { id: 'inactive', name: 'غیرفعال', role: 'follow', status: 'inactive' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
   const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
   await peopleShortcut.focus();
   await peopleShortcut.press('Enter');
@@ -190,7 +190,7 @@ test('cancelling the preview leaves every selected user unchanged', async ({ pag
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
   const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
   await peopleShortcut.focus();
   await peopleShortcut.press('Enter');
@@ -212,7 +212,7 @@ test('confirming a bulk action displays a per-user result', async ({ page }) => 
     { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
   ]);
 
-  await page.evaluate(() => Pages.settings(document.getElementById('app')));
+  await page.evaluate(() => { route = 'settings'; render(); });
   const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
   await peopleShortcut.focus();
   await peopleShortcut.press('Enter');
