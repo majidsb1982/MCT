@@ -473,3 +473,10 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 3. هیچ آزمونی حذف یا تضعیف نشود؛ اصلاح فقط پس از ثبت علت RED انجام شود.
 4. PRهای #40/#43 و وابستگی‌ها را پس از پایان اجرای فعلی rebase کنید؛ تغییر branch هنگام اجرای gate باعث لغو مجدد workflow می‌شود.
 5. هیچ نوشتن مستقیمی روی main، دستکاری دادهٔ واقعی، حذف دائمی یا auto-merge انجام نشود.
+
+
+### نتیجهٔ نهایی آزمون متمرکز حالت تمرکز
+- شاخهٔ موقت `fix/focus-save-red-proof-2026-12-11` با کد بدون اصلاح، آزمون را به‌طور قطعی RED کرد: `toggleFocusMode()` به‌جای `false` مقدار `undefined` برگرداند.
+- شاخهٔ موقت مستقل `fix/focus-save-green-proof-2026-12-11` از head اصلاح‌شدهٔ PR #64 ساخته شد و همان آزمون متمرکز را اجرا کرد؛ نتیجهٔ Browser job موفق و آزمون `focus mode setting rolls back and reports failure when async persistence fails` سبز شد.
+- این دو شاخه فقط برای اثبات RED/GREEN هستند و نباید merge شوند. PR #64 همچنان باید full desktop/mobile suite را با موفقیت بگذراند.
+- Browser/Visual اجرای main روی commit `86c7dc4b2059072f40a487369e5951aeef1f86c3` نیز دوباره راه‌اندازی شده و در آخرین بررسی در حال اجرا بود.
