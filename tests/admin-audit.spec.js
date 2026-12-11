@@ -189,3 +189,53 @@ test('bulk capability grant and revoke are recorded as separate minimal audit ev
     after: { permissionGrants: [] },
   });
 });
+
+
+test('backup import strips private fields from untrusted administrative audit events', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const imported = await Store.importObj({
+      v: 27,
+      members: [],
+      users: [{ id: 'audit-admin', name: 'مدیر', role: 'admin', status: 'active' }],
+      currentUserId: 'audit-admin',
+      settings: {},
+      adminAuditLog: [{
+        id: 'audit-import-1',
+        actorId: 'audit-admin',
+        action: 'user.deactivate',
+        targetIds: ['audit-target'],
+        before: {
+          status: 'active',
+          role: 'view',
+          permissionGrants: ['reports'],
+          pin: '1234',
+          privateNote: 'یادداشت محرمانه',
+        },
+        after: {
+          status: 'inactive',
+          role: 'view',
+          permissionGrants: [],
+          pinHash: 'secret-hash',
+        },
+        occurredAt: '2026-12-11T08:00:00.000Z',
+        outcome: 'success',
+        privateNote: 'یادداشت محرمانه',
+        credential: 'secret-token',
+      }],
+    });
+    return { imported, audit: Store.get().adminAuditLog };
+  });
+
+  expect(result.imported).toBe(true);
+  expect(result.audit).toEqual([{
+    id: 'audit-import-1',
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-target'],
+    before: { status: 'active', role: 'view', permissionGrants: ['reports'] },
+    after: { status: 'inactive', role: 'view', permissionGrants: [] },
+    occurredAt: '2026-12-11T08:00:00.000Z',
+    outcome: 'success',
+  }]);
+});
