@@ -239,9 +239,9 @@ test('session pruning removes only fees tied to pruned sessions', async ({ page 
 });
 
 
-test('session pruning cancellation preserves sessions and fee history', async ({ page }) => {
+test('session history and fee records are preserved; destructive pruning is unavailable', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate(() => {
+  const saved = await page.evaluate(async () => {
     const d = Store.get();
     d.settings.maxSessions = 1;
     d.sessions = {
@@ -253,19 +253,18 @@ test('session pruning cancellation preserves sessions and fee history', async ({
       '1405-01-02': { memberA: { paid: false } },
       '1399-01-01': { memberB: { paid: true } },
     };
-    localStorage.setItem('mct:data', JSON.stringify(d));
-    location.reload();
+    return await Store.save();
   });
-  page.on('dialog', dialog => dialog.dismiss());
-  await page.waitForFunction(() => typeof window.pruneSessions === 'function');
-  const removed = await page.evaluate(() => window.pruneSessions(1));
-  expect(removed).toBe(0);
+  expect(saved).toBe(true);
+  await page.reload();
   const result = await page.evaluate(() => ({
     sessions: Object.keys(Store.get().sessions).sort(),
     fees: Object.keys(Store.get().fees).sort(),
+    pruningAvailable: typeof window.pruneSessions === 'function',
   }));
   expect(result.sessions).toEqual(['1405-01-01', '1405-01-02']);
   expect(result.fees).toEqual(['1399-01-01', '1405-01-01', '1405-01-02']);
+  expect(result.pruningAvailable).toBe(false);
 });
 
 test('attendance page uses a clear title without the redundant instruction banner', async ({
