@@ -169,7 +169,7 @@ test('user list supports selecting multiple users and clearing the selection', a
     d.settings.requireLogin = false;
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
-  await page.goto('/?page=settings');
+  await page.evaluate(() => { route = 'settings'; render(); });
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
   const selections = page.locator('#userList input.user-select-checkbox');
