@@ -26,6 +26,23 @@ test('app shell loads without uncaught errors or missing local assets', async ({
   expect(failedLocalRequests, 'Local application resources should load successfully').toEqual([]);
 });
 
+test('failed session selection persistence restores the previous session', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data._lastSession = '1405-01-01';
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      await setSel('1405-01-02');
+    } finally {
+      Store.save = originalSave;
+    }
+    return data._lastSession;
+  });
+  expect(result).toBe('1405-01-01');
+});
+
 test('session key helpers validate dates and resolve the selected session', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(() => {
