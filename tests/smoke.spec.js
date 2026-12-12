@@ -511,6 +511,7 @@ test('supporter report falls back to the active session when the optional select
   await page.reload();
   await page.evaluate(() => {
     window.sessionSel = undefined;
+    if (typeof sessionSel !== 'undefined') throw new Error('sessionSel is still defined');
     window.reportRoundToHami(1);
   });
   await expect(page.locator('#rndRep')).toBeVisible();
