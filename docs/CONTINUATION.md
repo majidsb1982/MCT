@@ -435,3 +435,36 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - روی test-only head `e0fa46c088bc87beeab46a72a8f1df1d1f83dfef`: Validate، Unit و Lint همگی موفق‌اند.
 - Browser/Visual با شناسهٔ `48946061670` هنگام آخرین بررسی هنوز `in_progress` بود؛ تا پایان آن، شکست جدید تست fallback تأییدشده نیست.
 - PR #75 بابت شکست‌های متعدد browser باز و Draft نگه داشته شد؛ جزئیات و SHA در comment همان PR ثبت شده است.
+
+
+## بررسی تکمیلی CI و آزمون‌های مرورگر — 2026-12-12، نوبت بعد
+
+### PR #75 — شکست واقعی مجموعهٔ کامل مرورگر
+- روی head 49782c90e01f55cd7f18579f2c6cbea21ec5e870، Unit، Lint، Validate و Permission regression موفق‌اند؛ job کامل Desktop/Mobile با نتیجهٔ failure تمام شد.
+- لاگ job 150519406367 تعداد **114 تست ناموفق** را گزارش می‌کند. نمونه‌های خطای مستقل ثبت‌شده:
+  - ReferenceError: hashPin is not defined
+  - ReferenceError: randSalt is not defined
+  - ReferenceError: curFeeKey is not defined
+  - ReferenceError: validSessionKey is not defined
+  - ReferenceError: sessionSel is not defined
+  - TypeError: Failed to fetch در دریافت راهنما
+  - timeout در کنترل‌های رابط و انتظار window.pruneSessions
+- این خطاها نباید به یک علت واحد نسبت داده شوند؛ هر مسیر باید جداگانه با trace و آزمون محدود بررسی شود. PR #75 باز و غیرقابل ادغام باقی می‌ماند.
+
+### نقص پیکربندی اجرای آزمون
+- playwright.config.js در main یک grep دارد که فقط آزمون «focus mode setting rolls back and reports failure when async persistence fails» را اجرا می‌کند.
+- بنابراین Browser workflow سبز قبلی PR #76 فقط **دو اجرای همان آزمون (desktop/mobile)** را پوشش داده و آزمون گزارش حامی را اجرا نکرده است؛ سبز بودن آن اجرای محدود، تأیید PR #76 نیست.
+- برای PR #76، تست اکنون به‌جای delete window.sessionSel مقدار window.sessionSel = undefined می‌گذارد و صریحاً بررسی می‌کند شناسهٔ global sessionSel واقعاً تعریف نشده باشد. پیکربندی grep همان شاخه نیز برای اجرای تست گزارش حامی گسترش یافته است.
+- آخرین head PR #76: 4e67f30be504861866af83470dd4e5e8acd77db3. پس از این commit، اجرای تازهٔ workflow در GitHub برای آن SHA مشاهده نشد؛ status check خالی است. RED/green این تست هنوز اثبات نشده است.
+
+### PR #78 — آزمون لغو پاک‌سازی جلسه
+- شاخهٔ مستقل test/session-pruning-cancellation از main ساخته شد.
+- commit آزمون: e8fafa0562dbf8e1f75aeba6f3b31e320f6517d4.
+- آزمون جدید انتظار دارد با لغو تأیید پاک‌سازی، جلسه‌ها و تمام سابقهٔ شهریه دست‌نخورده بمانند.
+- پیکربندی grep شاخه برای اجرای همین آزمون گسترش یافت؛ head فعلی: fc53d4e301ca13a4d5e300326cd35ffc46dfcf4e.
+- اجرای Unit اولیه با شناسهٔ 48947898388 در زمان بررسی queued بود؛ برای head نهایی، اجرای جدیدی مشاهده نشد و status check خالی بود. هنوز RED تأییدشده‌ای ثبت نشده است.
+
+### محدودیت اجرای خودکار
+- GitHub connector امکان خواندن وضعیت PR، commit و workflow را فراهم کرد، اما پس از commitهای تازه از طریق API، workflow تازه‌ای برای SHAهای جدید قابل مشاهده نبود؛ ابزار dispatch دستی workflow نیز در دسترس نیست.
+- هیچ نتیجهٔ قدیمی یا اجرای محدود به‌عنوان موفقیت head جدید گزارش نشود. پس از فعال‌شدن workflow، ابتدا RED تست‌های هدفمند و سپس GREEN همان تست‌ها ثبت شود.
+- main روی 382328be1e6eb72c3ffc79ba9cdd3abd861aa54e باقی مانده است؛ هیچ merge، تغییر دادهٔ واقعی یا حذف دائمی انجام نشده است.
