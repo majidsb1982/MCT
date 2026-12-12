@@ -1992,7 +1992,16 @@ Pages.settings = function (el) {
     (st.requireLogin ? 'on' : '') +
     '" id="swLogin"></button></div><div class="toggle-row"><span>تأیید قبل از کارهای مهم</span><button type="button" class="sw ' +
     (st.quickConfirm !== false ? 'on' : '') +
-    '" id="swConfirm"></button></div><div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    '" id="swConfirm"></button></div>' +
+    (can('settings')
+      ? '<div class="user-bulk-controls"><label for="userFilter">نمایش کاربران</label><select id="userFilter" class="user-filter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label class="user-select-all-label"><input type="checkbox" id="userSelectAll"> انتخاب همهٔ موارد قابل مشاهده</label><div id="userBatchBar" class="user-batch-bar" hidden><span id="userBatchCount">۰ انتخاب</span><select id="userBatchCapability" aria-label="قابلیت موردنظر">' +
+          Object.keys(ROLE_PERMS.admin).map(permission => '<option value="' + esc(permission) + '">' + esc(permission) + '</option>').join('') +
+          '</select><button type="button" class="btn sm d" id="userBatchDeactivate">غیرفعال‌سازی</button><button type="button" class="btn sm p" id="userBatchRestore">بازیابی</button><button type="button" class="btn sm ghost" id="userBatchGrant">اعطای مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchRevoke">لغو مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchClear">پاک‌کردن انتخاب</button></div></div>'
+      : '') +
+    '<div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    (currentUser() && currentUser().role === 'admin' && currentUser().status !== 'inactive'
+      ? '<div class="card" id="adminAuditCard"><h3>🛡 سوابق مدیریتی</h3><p class="role-hint">فقط مدیر فعال می‌تواند این سوابق را مشاهده کند.</p><div id="adminAuditList"></div></div>'
+      : '') +
     '<div class="card"><h3>💾 پشتیبان و بازیابی</h3><div class="row"><button class="btn p" style="flex:1" onclick="backup()">⬇️ پشتیبان</button><button class="btn ghost" style="flex:1" onclick="document.getElementById(\'rf\').click()">⬆️ بازیابی</button><input type="file" id="rf" class="sr" accept=".json" onchange="restore(this)"></div>' +
     '<button class="btn g" style="width:100%;margin-top:8px" onclick="shareBackup()">📤 ارسال داده برای همگام‌سازی</button></div>' +
     '<div class="card"><h3>ℹ️ درباره</h3><p class="stat-line">My-Class-Track — نسخه ۱۲۹ (بازبینی کامل، رفع اشکال و بهبود کاربردپذیری) — کاملاً آفلاین<br>حجم داده: ' +
@@ -2066,6 +2075,7 @@ Pages.settings = function (el) {
     const group = settingsGroups.find(g => g.id === id);
     if (!group) return;
     activeSettingsGroup = id;
+    window._mctSettingsOpenGroup = id;
     settingsHome.hidden = true;
     settingsHead.hidden = false;
     document.getElementById('settingsPanelTitle').textContent = group.title;
@@ -2088,6 +2098,7 @@ Pages.settings = function (el) {
       settingsHead.hidden = true;
       settingsHome.hidden = false;
       activeSettingsGroup = null;
+      window._mctSettingsOpenGroup = null;
       const shortcut = [
         ...settingsHome.querySelectorAll('.settings-shortcut[data-settings-group]'),
       ].find(b => b.dataset.settingsGroup === returnTo);
@@ -2120,25 +2131,154 @@ Pages.settings = function (el) {
   };
 
   const ul = document.getElementById('userList');
+  window._mctSelectedUserIds = window._mctSelectedUserIds || new Set();
+  window._mctUserFilter = window._mctUserFilter || 'all';
+  const userFilter = document.getElementById('userFilter');
+  if (userFilter) {
+    userFilter.value = window._mctUserFilter;
+    userFilter.onchange = () => {
+      window._mctUserFilter = userFilter.value;
+      window._mctSelectedUserIds.clear();
+      render();
+    };
+  }
+  const visibleUsers = (d.users || []).filter(user =>
+    window._mctUserFilter === 'all' ||
+    (window._mctUserFilter === 'active' && user.status !== 'inactive') ||
+    (window._mctUserFilter === 'inactive' && user.status === 'inactive')
+  );
   if (ul) {
     ul.innerHTML =
-      (d.users || [])
-        .map(
-          u =>
-            '<div class="mem user-setting-row"><div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
+      visibleUsers
+        .map(u => {
+          const inactive = u.status === 'inactive';
+          const roleLabel =
+            { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
+            u.role;
+          const selected = window._mctSelectedUserIds.has(u.id);
+          const selection = can('settings')
+            ? '<label class="user-select-label"><input type="checkbox" class="user-select-checkbox" data-user-id="' +
+              esc(u.id) +
+              '" aria-label="انتخاب ' +
+              esc(u.name) +
+              '"' +
+              (selected ? ' checked' : '') +
+              '><span class="sr">انتخاب کاربر</span></label>'
+            : '';
+          return (
+            '<div class="mem user-setting-row' +
+            (inactive ? ' is-inactive' : '') +
+            '" data-user-status="' +
+            (inactive ? 'inactive' : 'active') +
+            '">' +
+            selection +
+            '<div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
             esc(u.name) +
             '</b><div class="stat-line">' +
-            esc(
-              { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
-                u.role
-            ) +
+            esc(roleLabel) +
+            ' · ' +
+            (inactive ? 'غیرفعال' : 'فعال') +
             '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\'' +
             u.id +
-            '\')">ویرایش</button><button type="button" class="btn sm d" onclick="delUser(\'' +
-            u.id +
-            '\')">حذف</button></div>'
-        )
-        .join('') || '<p class="stat-line">کاربری ثبت نشده است.</p>';
+            '\')">ویرایش</button>' +
+            (inactive
+              ? '<button type="button" class="btn sm p" onclick="restoreUser(\'' +
+                u.id +
+                '\')">بازیابی</button>'
+              : '<button type="button" class="btn sm d" onclick="delUser(\'' +
+                u.id +
+                '\')">غیرفعال‌سازی</button>') +
+            '</div>'
+          );
+        })
+        .join('') || '<p class="stat-line">کاربری در این فیلتر ثبت نشده است.</p>';
+  }
+  const selectionBar = document.getElementById('userBatchBar');
+  const selectionCount = document.getElementById('userBatchCount');
+  const selectAll = document.getElementById('userSelectAll');
+  const syncUserSelection = () => {
+    const boxes = [...document.querySelectorAll('.user-select-checkbox')];
+    const count = window._mctSelectedUserIds.size;
+    if (selectionCount) selectionCount.textContent = Jalali.toFa(count) + ' انتخاب';
+    if (selectionBar) selectionBar.hidden = count === 0;
+    if (selectAll) {
+      selectAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
+      selectAll.indeterminate = boxes.some(box => box.checked) && !selectAll.checked;
+    }
+  };
+  document.querySelectorAll('.user-select-checkbox').forEach(box => {
+    box.onchange = () => {
+      const id = box.dataset.userId;
+      if (box.checked) window._mctSelectedUserIds.add(id);
+      else window._mctSelectedUserIds.delete(id);
+      syncUserSelection();
+    };
+  });
+  if (selectAll) {
+    selectAll.checked = visibleUsers.length > 0 && visibleUsers.every(user => window._mctSelectedUserIds.has(user.id));
+    selectAll.onchange = () => {
+      document.querySelectorAll('.user-select-checkbox').forEach(box => {
+        box.checked = selectAll.checked;
+        if (box.checked) window._mctSelectedUserIds.add(box.dataset.userId);
+        else window._mctSelectedUserIds.delete(box.dataset.userId);
+      });
+      syncUserSelection();
+    };
+  }
+  if (selectionCount) syncUserSelection();
+  const batchAction = (action) => {
+    const capability = document.getElementById('userBatchCapability')?.value;
+    if (typeof window.showUserBatchPreview === 'function')
+      window.showUserBatchPreview(action, { capability }, [...window._mctSelectedUserIds]);
+  };
+  const bindBatch = (id, action) => {
+    const button = document.getElementById(id);
+    if (button) button.onclick = () => batchAction(action);
+  };
+  bindBatch('userBatchDeactivate', 'deactivate');
+  bindBatch('userBatchRestore', 'restore');
+  bindBatch('userBatchGrant', 'grantCapability');
+  bindBatch('userBatchRevoke', 'revokeCapability');
+  const clearSelection = document.getElementById('userBatchClear');
+  if (clearSelection) clearSelection.onclick = () => {
+    window._mctSelectedUserIds.clear();
+    render();
+  };
+  const auditList = document.getElementById('adminAuditList');
+  if (auditList) {
+    const auditActions = {
+      'user.deactivate': 'غیرفعال‌سازی کاربر',
+      'user.restore': 'بازیابی کاربر',
+      'permission.grant': 'اعطای مجوز افزوده',
+      'permission.revoke': 'لغو مجوز افزوده',
+    };
+    const usersById = new Map((d.users || []).map(user => [user.id, user]));
+    auditList.innerHTML =
+      (Array.isArray(d.adminAuditLog) ? d.adminAuditLog : [])
+        .slice(0, 20)
+        .map(event => {
+          const actor = usersById.get(event.actorId);
+          const targets = (event.targetIds || [])
+            .map(id => {
+              const target = usersById.get(id);
+              return target ? target.name : id;
+            })
+            .join('، ');
+          const date = new Date(event.occurredAt);
+          const stamp = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('fa-IR');
+          return (
+            '<div class="admin-audit-row"><div><b>' +
+            esc(auditActions[event.action] || 'عملیات مدیریتی') +
+            '</b><div class="stat-line">انجام‌دهنده: ' +
+            esc(actor ? actor.name : event.actorId) +
+            ' · هدف: ' +
+            esc(targets) +
+            '</div></div><time class="stat-line">' +
+            esc(stamp) +
+            '</time></div>'
+          );
+        })
+        .join('') || '<p class="stat-line">هنوز رویداد مدیریتی ثبت نشده است.</p>';
   }
   const addU = document.getElementById('btnAddUser');
   if (addU) addU.onclick = () => userForm();
