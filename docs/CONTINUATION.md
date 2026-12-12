@@ -397,3 +397,35 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - اجرای مجدد همان job: آزمون جدید سبز شد؛ 23 آزمون موفق و 3 آزمون bulk قدیمی همچنان شکست خوردند. این سه مورد همان مشکل navigation در base قدیمی PR #48 هستند، نه regression مربوط به sanitizer. بنابراین PR #68 هنوز سبز کامل نیست.
 - برای شاخهٔ مستقل PR #51، علت دقیق نیز تأیید شد: تست‌ها فقط `Pages.settings()` را صدا می‌زدند و route واقعی settings را باز نمی‌کردند. اصلاح تست‌ها در commit `0eb833cae4cd919dfbf05b2ddd05f74a796bd940` ثبت شد و اجرای تازهٔ CI در جریان است.
 - PR #55 روی base ممیزی، آزمون سریع permission را با موفقیت گذرانده؛ Browser/Visual کامل آن هنوز در جریان است.
+
+
+
+## وضعیت واقعی ادامهٔ توسعه — 2026-12-12
+
+### وضعیت main و PRها
+- آخرین SHA شاخهٔ `main` در زمان بررسی: `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e`؛ PR #71 و PR #64 در main ادغام شده‌اند.
+- PR #75 (`fix/await-remaining-app-saves`) باز و Draft است؛ head `49782c90e01f55cd7f18579f2c6cbea21ec5e870` و mergeable=true گزارش شده، اما gate مرورگر شکست خورده است. Lint، Unit و Validate موفق‌اند؛ Permission regression سریع موفق است.
+- اجرای Browser/Visual با شناسهٔ `48939074258` شکست خورد: 101 تست موفق و یک تست skip شده، اما مجموعه‌ای از تست‌های desktop/mobile شکست دارند. از جمله:
+  - گزارش نوبت دوم با خطای قطعی `ReferenceError: sessionSel is not defined` در `reportRoundToHami` (app.js:219).
+  - تست‌های ایجاد عضو و تکلیف پس از کلیک روی مسیر UI، فیلدهای `#fName` و `#hwText` را پیدا نکردند.
+  - تست چیدمان انتظار دو `.home-shortcut-badge` را داشت اما صفر مشاهده شد.
+  - تست pruning پس از reload تابع `pruneSessions` را پیدا نکرد.
+  - تست راهنمای راهنما نیز در fetch فایل راهنما `Failed to fetch` گرفت.
+- بنابراین شکست browser را نباید فقط به یک علت نسبت داد. خطای `sessionSel` یک نقص کد مشخص است؛ نبودن چند عنصر/تابع دیگر نیازمند بررسی bootstrap، مسیرهای UI و artifactهای شکست است. هیچ assertion نباید حذف یا با انتظار ضعیف‌تر جایگزین شود.
+- PR #74 (audit/lifecycle/mobile) و PR #73 (mobile shell) باز و Draft هستند؛ Unit، Lint و Validate هر دو موفق‌اند، اما Browser/Visual برای هر دو لغو شده و تأیید کامل نیست.
+- PR #72 باز و Draft و stacked روی audit branch است. PR #68 همچنان باز و روی همان زنجیره قرار دارد. از ادغام childها قبل از تعیین تکلیف والد و بررسی combined head خودداری شود.
+- PR #69 مستندات نیز باز است؛ وضعیت mergeability آن در بررسی قبلی false بود و نباید بدون حل تعارض ادغام شود.
+- PR #76 برای پوشش fallback گزارش حامی ساخته شد؛ head آن `e0fa46c088bc87beeab46a72a8f1df1d1f83dfef`. در لحظهٔ ثبت، GitHub هنوز workflow/status check برای آن برنگردانده بود؛ نتیجهٔ RED هنوز تأیید نشده است.
+
+### TDD جدید: fallback گزارش حامی
+- در کد main، `reportRoundToHami()` مقدار جلسه را با `sessionSel() || curKey()` می‌گیرد، اما جست‌وجوی فایل‌های `js/app.js` در main و head فعلی PR #75 هیچ تعریف `sessionSel` پیدا نکرد.
+- PR #75 در Browser CI خطای runtime واقعی `ReferenceError: sessionSel is not defined` ثبت کرده است.
+- برای جداسازی این نقص، PR #76 و commit تستی `e0fa46c088bc87beeab46a72a8f1df1d1f83dfef` فقط یک browser regression اضافه می‌کنند: وقتی helper اختیاری وجود ندارد، گزارش باید از جلسهٔ فعال استفاده کند.
+- تا ثبت شکست همان تست روی head جدید، production code تغییر نکند. پس از RED، کمترین اصلاح پیشنهادی استفاده از fallback محافظت‌شده است: فقط در صورت وجود تابع، `sessionSel()` فراخوانی شود؛ در غیر این صورت `curKey()` استفاده شود. سپس همان تست و کل browser suite اجرا شوند.
+
+### گام‌های بعدی و محدودیت
+1. نتیجهٔ workflowهای PR #76 بررسی شود؛ اگر workflow خودکار ایجاد نشد، علت تنظیمات trigger/branch protection بررسی شود، نه اینکه نتیجهٔ سبز فرض شود.
+2. پس از RED، fallback گزارش حامی در یک commit مستقل اصلاح و fast/unit/lint/full browser موازی اجرا شود.
+3. برای PR #75، خطاهای missing UI elements، `pruneSessions` و fetch راهنما جداگانه با artifact/trace بررسی شوند؛ اجرای کامل 101 تست موفق، شکست‌های باقی‌مانده را خنثی نمی‌کند.
+4. PRهای #73/#74/#75 را از نظر CSS و فایل‌های مشترک قبل از هر rebase یا ادغام مقایسه کنید؛ ادغام خودکار انجام نشود.
+5. این ثبت مستندات روی شاخهٔ مستقل است. هیچ دادهٔ واقعی تغییر نکرده، هیچ حذف دائمی انجام نشده و main مستقیماً نوشته نشده است.
