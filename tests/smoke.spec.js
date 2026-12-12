@@ -16,6 +16,9 @@ test('app shell loads without uncaught errors or missing local assets', async ({
   await expect(page.locator('#hdr')).toBeVisible();
   await expect(page.locator('#bootError')).toBeHidden();
   await expect(page.locator('#nav button').first()).toBeVisible();
+  await expect(page.locator('#nav button').first().locator('svg')).toBeVisible();
+  await expect(page.locator('#nav')).not.toContainText('undefined');
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
   await expect
     .poll(() => page.locator('#app').evaluate(el => el.children.length))
     .toBeGreaterThan(0);
@@ -2034,4 +2037,18 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.focusMode).toBe(false);
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
+});
+
+
+test('desktop navigation stays in its side rail without covering page content', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium');
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto('/');
+  const layout = await page.evaluate(() => {
+    const nav = document.getElementById('nav').getBoundingClientRect();
+    const app = document.getElementById('app').getBoundingClientRect();
+    return { navWidth: nav.width, navLeft: nav.left, appRight: app.right };
+  });
+  expect(layout.navWidth).toBeLessThanOrEqual(100);
+  expect(layout.navLeft).toBeGreaterThanOrEqual(layout.appRight - 1);
 });
