@@ -510,7 +510,7 @@ test('supporter report falls back to the active session when the optional select
   });
   await page.reload();
   await page.evaluate(() => {
-    delete window.sessionSel;
+    window.sessionSel = undefined;
     window.reportRoundToHami(1);
   });
   await expect(page.locator('#rndRep')).toBeVisible();
