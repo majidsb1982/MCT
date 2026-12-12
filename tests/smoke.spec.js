@@ -16,6 +16,9 @@ test('app shell loads without uncaught errors or missing local assets', async ({
   await expect(page.locator('#hdr')).toBeVisible();
   await expect(page.locator('#bootError')).toBeHidden();
   await expect(page.locator('#nav button').first()).toBeVisible();
+  await expect(page.locator('#nav button').first().locator('svg')).toBeVisible();
+  await expect(page.locator('#nav')).not.toContainText('undefined');
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
   await expect
     .poll(() => page.locator('#app').evaluate(el => el.children.length))
     .toBeGreaterThan(0);
