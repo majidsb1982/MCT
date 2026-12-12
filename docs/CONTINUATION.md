@@ -485,3 +485,9 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 ### نتیجهٔ TDD پاک‌سازی جلسه — PR #78
 - RED روی head fc53d4e301ca13a4d5e300326cd35ffc46dfcf4e ثبت شد: آزمون لغو پاک‌سازی در desktop و mobile به‌علت نبود window.pruneSessions و timeout در انتظار API شکست خورد.
 - این شکست، نبود قابلیت را ثابت می‌کند اما مجوز حذف تاریخچه نیست. پیاده‌سازی دائمی حذف انجام نمی‌شود؛ قرارداد بعدی باید آرشیو برگشت‌پذیر و بازیابی را پوشش دهد.
+
+
+### وضعیت تازهٔ headهای PR — 2026-12-12
+- PR #76 head فعلی: a538aaae778790a5f9a7f6893dc00926bac39783؛ Unit، Validate و Lint موفق‌اند؛ Browser run 48948288144 هنوز in_progress است. نتیجهٔ نهایی این PR اعلام نشده است.
+- PR #78 head فعلی: fc53d4e301ca13a4d5e300326cd35ffc46dfcf4e؛ Unit، Validate و Lint موفق‌اند؛ Browser run 48947963752 با RED مورد انتظار برای نبود pruneSessions شکست خورد. PR به‌صورت Draft و test-only باقی می‌ماند؛ حذف دائمی پیاده‌سازی نمی‌شود.
+- PR #77 سند ادامه به commit 6fa5cd53dcb31e129e2339ca82760dc9c17aafa4 به‌روز شد؛ mergeability اکنون true گزارش شده، اما merge انجام نشده است.
