@@ -18,9 +18,7 @@ jobs:
   permissions-regression:
     name: Permission regression (fast)
     runs-on: ubuntu-24.04
-    container:
-      image: mcr.microsoft.com/playwright:v1.55.0-noble
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -29,17 +27,17 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Install test dependencies
-        run: npm install
+      - name: Install locked test dependencies
+        run: npm ci
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
       - name: Run focused permission regression
         run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js tests/user-bulk.spec.js tests/admin-audit.spec.js --project=desktop-chromium
 
   browser-tests:
     name: Desktop and mobile browser checks
     runs-on: ubuntu-24.04
-    container:
-      image: mcr.microsoft.com/playwright:v1.55.0-noble
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -50,8 +48,10 @@ jobs:
           cache: npm
       - name: Set up Python static server
         run: python3 --version
-      - name: Install test dependencies
-        run: npm install
+      - name: Install locked test dependencies
+        run: npm ci
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile Playwright tests
         run: npm run test
       - name: Upload screenshots, traces, and HTML report
