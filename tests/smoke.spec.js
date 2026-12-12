@@ -155,6 +155,38 @@ test('homework can be saved, archived and survives reload', async ({ page }) => 
   await expect(page.locator('#app')).toContainText(task);
 });
 
+
+test('user list supports selecting multiple users and clearing the selection', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const d = Store.get();
+    d.users = [
+      { id: 'bulk-admin', name: 'مدیر انتخاب', role: 'admin' },
+      { id: 'bulk-support', name: 'حامی انتخاب', role: 'support' },
+      { id: 'bulk-follow', name: 'پیگیر انتخاب', role: 'follow' },
+    ];
+    d.currentUserId = 'bulk-admin';
+    d.settings.requireLogin = false;
+    if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
+  });
+  await page.reload();
+  await page.locator('.home-menu').click();
+  await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
+  await page.locator(".settings-shortcut[data-settings-group='people']").click();
+
+  const selections = page.locator('#userList input[data-user-select]');
+  await expect(selections).toHaveCount(3);
+  await selections.nth(1).check();
+  await selections.nth(2).check();
+  await expect(page.locator('#userSelectionCount')).toHaveText('۲');
+
+  await page.locator('#userSelectAll').click();
+  await expect(page.locator('#userSelectionCount')).toHaveText('۳');
+  await page.locator('#userClearSelection').click();
+  await expect(page.locator('#userSelectionCount')).toHaveText('۰');
+  await expect(selections).not.toBeChecked();
+});
+
 test('user form saves a new role and four-digit PIN', async ({ page }) => {
   await page.goto('/');
   await page.locator('.home-menu').click();
