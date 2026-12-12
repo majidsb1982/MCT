@@ -170,8 +170,7 @@ test('user list supports selecting multiple users and clearing the selection', a
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
   await page.reload();
-  await page.locator('#nav button[aria-label="بخش‌ها"]').click();
-  await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
   const selections = page.locator('#userList input[data-user-select]');
