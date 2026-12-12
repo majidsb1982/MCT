@@ -14,7 +14,7 @@ import {
   dow,
   MN,
   DN,
-} from './modules/calendar.js?v=132';
+} from './modules/calendar.js?v=134';
 import {
   encryptData,
   decryptData,
@@ -27,7 +27,8 @@ import {
   StoreModule,
   DEF,
   newId,
-} from './modules/store.js?v=132';
+} from './modules/store.js?v=134';
+import { nextClass as calculateNextClass } from './modules/schedule.js?v=134';
 
 // ============ Expose Calendar as Jalali (global) ============
 window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
@@ -387,6 +388,9 @@ window.Store = {
   },
   uid: StoreModule.newId,
 };
+
+// Shared schedule lookup used by the home countdown and session reminders.
+window.nextClass = (now = new Date()) => calculateNextClass(window.Store.get() || {}, now);
 
 // ============ Expose UI helpers (globals) ============
 // 공급دهی helpers (debounce, toast, esc, playAud, safeMedia, …) توسط js/modules/ui.js
