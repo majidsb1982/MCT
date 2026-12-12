@@ -14,7 +14,7 @@ import {
   dow,
   MN,
   DN,
-} from './modules/calendar.js?v=134';
+} from './modules/calendar.js?v=135';
 import {
   encryptData,
   decryptData,
@@ -27,8 +27,8 @@ import {
   StoreModule,
   DEF,
   newId,
-} from './modules/store.js?v=134';
-import { nextClass as calculateNextClass } from './modules/schedule.js?v=134';
+} from './modules/store.js?v=135';
+import { nextClass as calculateNextClass } from './modules/schedule.js?v=135';
 
 // ============ Expose Calendar as Jalali (global) ============
 window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
