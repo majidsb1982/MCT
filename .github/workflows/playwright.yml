@@ -45,7 +45,7 @@ jobs:
         run: npm run test
       - name: Upload screenshots, traces, and HTML report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mct-playwright-report
           path: |
