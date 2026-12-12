@@ -25,7 +25,7 @@ test('admin audit events contain only sanitized identity and permission state', 
       before: {
         status: 'active',
         role: 'follow',
-        permissionGrants: ['reports'],
+        permissionGrants: ['reports', 'credential-secret'],
         pin: '1234',
         pinHash: { h: 'secret-hash', s: 'secret-salt' },
         privateNotes: 'یادداشت محرمانه',
@@ -144,22 +144,25 @@ test('audit history survives reload and backup import', async ({ page }) => {
 test('administrative audit view is visible to an active admin only', async ({ page }) => {
   await seedUsers(page, [
     { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
-    { id: 'support', name: 'حامی', role: 'support', status: 'active' },
+    { id: 'support', name: 'حامی', role: 'support', status: 'active', permissionGrants: ['settings'] },
   ]);
 
   const adminVisible = await page.evaluate(() => {
     Pages.settings(document.getElementById('app'));
     return !!document.getElementById('adminAuditCard');
   });
-  const supportVisible = await page.evaluate(async () => {
+  const supportAccess = await page.evaluate(async () => {
     Store.get().currentUserId = 'support';
     await Store.save();
     Pages.settings(document.getElementById('app'));
-    return !!document.getElementById('adminAuditCard');
+    return {
+      canManageSettings: canUser(currentUser(), 'settings'),
+      auditVisible: !!document.getElementById('adminAuditCard'),
+    };
   });
 
   expect(adminVisible).toBe(true);
-  expect(supportVisible).toBe(false);
+  expect(supportAccess).toEqual({ canManageSettings: true, auditVisible: false });
 });
 
 
@@ -188,4 +191,54 @@ test('bulk capability grant and revoke are recorded as separate minimal audit ev
     before: { permissionGrants: ['backup'] },
     after: { permissionGrants: [] },
   });
+});
+
+
+test('backup import strips private fields from untrusted administrative audit events', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const imported = await Store.importObj({
+      v: 27,
+      members: [],
+      users: [{ id: 'audit-admin', name: 'مدیر', role: 'admin', status: 'active' }],
+      currentUserId: 'audit-admin',
+      settings: {},
+      adminAuditLog: [{
+        id: 'audit-import-1',
+        actorId: 'audit-admin',
+        action: 'user.deactivate',
+        targetIds: ['audit-target'],
+        before: {
+          status: 'active',
+          role: 'view',
+          permissionGrants: ['reports', 'credential-secret'],
+          pin: '1234',
+          privateNote: 'یادداشت محرمانه',
+        },
+        after: {
+          status: 'inactive',
+          role: 'view',
+          permissionGrants: [],
+          pinHash: 'secret-hash',
+        },
+        occurredAt: '2026-12-11T08:00:00.000Z',
+        outcome: 'success',
+        privateNote: 'یادداشت محرمانه',
+        credential: 'secret-token',
+      }],
+    });
+    return { imported, audit: Store.get().adminAuditLog };
+  });
+
+  expect(result.imported).toBe(true);
+  expect(result.audit).toEqual([{
+    id: 'audit-import-1',
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-target'],
+    before: { status: 'active', role: 'view', permissionGrants: ['reports'] },
+    after: { status: 'inactive', role: 'view', permissionGrants: [] },
+    occurredAt: '2026-12-11T08:00:00.000Z',
+    outcome: 'success',
+  }]);
 });

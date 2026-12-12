@@ -2075,6 +2075,7 @@ Pages.settings = function (el) {
     const group = settingsGroups.find(g => g.id === id);
     if (!group) return;
     activeSettingsGroup = id;
+    window._mctSettingsOpenGroup = id;
     settingsHome.hidden = true;
     settingsHead.hidden = false;
     document.getElementById('settingsPanelTitle').textContent = group.title;
@@ -2097,6 +2098,7 @@ Pages.settings = function (el) {
       settingsHead.hidden = true;
       settingsHome.hidden = false;
       activeSettingsGroup = null;
+      window._mctSettingsOpenGroup = null;
       const shortcut = [
         ...settingsHome.querySelectorAll('.settings-shortcut[data-settings-group]'),
       ].find(b => b.dataset.settingsGroup === returnTo);
