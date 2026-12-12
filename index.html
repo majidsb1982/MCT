@@ -15,8 +15,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preload" href="fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="apple-touch-icon" href="icons/maskable-512.png" />
-    <link rel="stylesheet" href="css/fonts.css?v=133" />
-    <link rel="stylesheet" href="css/app.css?v=133" />
+    <link rel="stylesheet" href="css/fonts.css?v=134" />
+    <link rel="stylesheet" href="css/app.css?v=134" />
     <title>My-Class-Track</title>
   </head>
   <body>
@@ -123,12 +123,12 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div id="offlineBar" class="offline-indicator"></div>
     <nav id="nav" aria-label="ناوبری اصلی"></nav>
-    <script src="js/vendor/qrcode.js?v=133"></script>
-    <script type="module" src="js/modules/ui.js?v=133"></script>
-    <script type="module" src="js/core.js?v=133"></script>
-    <script defer src="js/pages.js?v=133"></script>
-    <script defer src="js/features.js?v=133"></script>
-    <script defer src="js/app.js?v=133"></script>
+    <script src="js/vendor/qrcode.js?v=134"></script>
+    <script type="module" src="js/modules/ui.js?v=134"></script>
+    <script type="module" src="js/core.js?v=134"></script>
+    <script defer src="js/pages.js?v=134"></script>
+    <script defer src="js/features.js?v=134"></script>
+    <script defer src="js/app.js?v=134"></script>
     <script>
       (function () {
         var deferredPrompt = null,
@@ -172,7 +172,7 @@
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         window.addEventListener('load', function () {
           navigator.serviceWorker
-            .register('./sw.js?v=133')
+            .register('./sw.js?v=134')
             .then(function (reg) {
               return reg.update();
             })
