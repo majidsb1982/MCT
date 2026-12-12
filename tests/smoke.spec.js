@@ -16,11 +16,50 @@ test('app shell loads without uncaught errors or missing local assets', async ({
   await expect(page.locator('#hdr')).toBeVisible();
   await expect(page.locator('#bootError')).toBeHidden();
   await expect(page.locator('#nav button').first()).toBeVisible();
+  await expect(page.locator('#nav button').first().locator('svg')).toBeVisible();
+  await expect(page.locator('#nav')).not.toContainText('undefined');
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
   await expect
     .poll(() => page.locator('#app').evaluate(el => el.children.length))
     .toBeGreaterThan(0);
   expect(pageErrors, 'No uncaught JavaScript errors during initial rendering').toEqual([]);
   expect(failedLocalRequests, 'Local application resources should load successfully').toEqual([]);
+});
+
+test('failed session selection persistence restores the previous session', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data._lastSession = '1405-01-01';
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      await setSel('1405-01-02');
+    } finally {
+      Store.save = originalSave;
+    }
+    return data._lastSession;
+  });
+  expect(result).toBe('1405-01-01');
+});
+
+test('session key helpers validate dates and resolve the selected session', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const data = Store.get();
+    data._lastSession = '1405-01-01';
+    const selected = sessionSel();
+    const valid = validSessionKey('1405-01-01');
+    const invalid = ['1405-13-01', '1405-01-32', '1405-1-01', 'invalid'].map(validSessionKey);
+    const current = curKey();
+    const fee = curFeeKey();
+    return { selected, valid, invalid, current, fee };
+  });
+  expect(result.selected).toBe('1405-01-01');
+  expect(result.valid).toBe(true);
+  expect(result.invalid).toEqual([false, false, false, false]);
+  expect(result.current).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(result.fee).toBe('1405-01-01');
 });
 
 test('desktop and mobile layouts fit the viewport without horizontal overflow', async ({
@@ -204,12 +243,9 @@ test('user form saves a new role and four-digit PIN', async ({ page }) => {
     .toBeTruthy();
 });
 
-test('session pruning removes only fees tied to pruned sessions', async ({ page }) => {
+test('session history and fee records are preserved; destructive pruning is unavailable', async ({ page }) => {
   await page.goto('/');
-  // pruneSessions اکنون پیش از حذف برگشت‌ناپذیر، تأیید می‌گیرد — دیالوگ را می‌پذیریم
-  page.on('dialog', dialog => dialog.accept());
-  await page.evaluate(() => {
-    Store.save();
+  const saved = await page.evaluate(async () => {
     const d = Store.get();
     d.settings.maxSessions = 1;
     d.sessions = {
@@ -221,21 +257,21 @@ test('session pruning removes only fees tied to pruned sessions', async ({ page 
       '1405-01-02': { memberA: { paid: false } },
       '1399-01-01': { memberB: { paid: true } },
     };
-    localStorage.setItem('mct:data', JSON.stringify(d));
-    if (typeof Store !== 'undefined') Store.load?.();
-    location.reload();
+    return await Store.save();
   });
-  await page.waitForFunction(() => typeof window.pruneSessions === 'function');
-  const removed = await page.evaluate(() => window.pruneSessions(1));
-  expect(removed).toBe(1);
+  expect(saved).toBe(true);
+  await page.reload();
   const result = await page.evaluate(() => {
     const d = Store.get();
-    return { sessions: Object.keys(d.sessions), fees: Object.keys(d.fees) };
+    return {
+      sessions: Object.keys(d.sessions).sort(),
+      fees: Object.keys(d.fees).sort(),
+      pruningAvailable: typeof window.pruneSessions === 'function',
+    };
   });
-  expect(result.sessions).toEqual(['1405-01-02']);
-  expect(result.fees).toContain('1405-01-02');
-  expect(result.fees).toContain('1399-01-01');
-  expect(result.fees).not.toContain('1405-01-01');
+  expect(result.sessions).toEqual(['1405-01-01', '1405-01-02']);
+  expect(result.fees).toEqual(['1399-01-01', '1405-01-01', '1405-01-02']);
+  expect(result.pruningAvailable).toBe(false);
 });
 
 test('attendance page uses a clear title without the redundant instruction banner', async ({
@@ -2034,4 +2070,18 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.focusMode).toBe(false);
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
+});
+
+
+test('desktop navigation stays in its side rail without covering page content', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium');
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto('/');
+  const layout = await page.evaluate(() => {
+    const nav = document.getElementById('nav').getBoundingClientRect();
+    const app = document.getElementById('app').getBoundingClientRect();
+    return { navWidth: nav.width, navLeft: nav.left, appRight: app.right };
+  });
+  expect(layout.navWidth).toBeLessThanOrEqual(100);
+  expect(layout.navLeft).toBeGreaterThanOrEqual(layout.appRight - 1);
 });

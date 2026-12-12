@@ -469,6 +469,35 @@ function fillTpl(tpl, vars) {
   });
   return s;
 }
+function storageInfo() {
+  try {
+    const data = Store.get();
+    const stored = localStorage.getItem('mct:data');
+    const serialized = stored || JSON.stringify(data);
+    const bytes = typeof Blob === 'function' ? new Blob([serialized]).size : serialized.length * 2;
+    const kb = Math.round(bytes / 1024);
+    return {
+      ok: true,
+      kb,
+      mb: (bytes / (1024 * 1024)).toFixed(2),
+      pct: Math.min(100, Math.round((bytes / (5 * 1024 * 1024)) * 100)),
+      sessions: Object.keys(data.sessions || {}).length,
+      members: Array.isArray(data.members) ? data.members.length : 0,
+    };
+  } catch (error) {
+    return { ok: false, kb: 0, mb: '0.00', pct: 0, sessions: 0, members: 0 };
+  }
+}
+async function persistAppChange(rollback) {
+  try {
+    if ((await Store.save()) !== false) return true;
+  } catch (e) {}
+  try {
+    if (typeof rollback === 'function') rollback();
+  } catch (e) {}
+  return false;
+}
+
 function logActivity(text) {
   try {
     const d = Store.get();
@@ -480,7 +509,8 @@ function logActivity(text) {
       text: String(text).slice(0, 120),
     });
     if (d.activityLog.length > 80) d.activityLog = d.activityLog.slice(0, 80);
-    Store.save();
+    // Activity history is best-effort; do not leak an unhandled async rejection.
+    void Store.save().catch(() => {});
   } catch (e) {}
 }
 function sessionCompareHTML() {
@@ -737,15 +767,20 @@ async function toggleAutoTheme() {
   toast(d.settings.autoTheme ? 'تم خودکار روشن شد' : 'تم خودکار خاموش شد');
   render();
 }
-function applyAutoTheme() {
+async function applyAutoTheme() {
   const d = Store.get();
-  if (!d.settings.autoTheme) return;
+  if (!d.settings.autoTheme) return true;
   const h = new Date().getHours();
   const dark = h >= 19 || h < 7;
   if (document.body.classList.contains('dark') !== dark) {
+    const previousTheme = d.settings.theme;
     d.settings.theme = dark ? 'dark' : 'light';
-    Store.save();
+    if (!(await persistAppChange(() => { d.settings.theme = previousTheme; }))) {
+      applyTheme();
+      return false;
+    }
   }
+  return true;
 }
 // Keyboard shortcuts desktop
 function bindShortcuts() {
@@ -809,10 +844,15 @@ function bindShortcuts() {
     }
   });
 }
-function markBackupDone() {
+async function markBackupDone() {
   const d = Store.get();
+  const previous = d.settings.lastBackupAt;
   d.settings.lastBackupAt = Date.now();
-  Store.save();
+  if (!(await persistAppChange(() => { d.settings.lastBackupAt = previous; }))) {
+    toast('⚠️ زمان آخرین پشتیبان ذخیره نشد');
+    return false;
+  }
+  return true;
 }
 
 /* ============ v13: انسان‌محور + شبکه اجتماعی + هوشمند ============ */
@@ -1129,13 +1169,19 @@ async function toggleFocusMode() {
   else render();
   return true;
 }
-function toggleA11y() {
+async function toggleA11y() {
   const d = Store.get();
-  d.settings.a11y = !d.settings.a11y;
-  Store.save();
+  const previous = !!d.settings.a11y;
+  d.settings.a11y = !previous;
+  if (!(await persistAppChange(() => { d.settings.a11y = previous; }))) {
+    document.body.classList.toggle('a11y-on', previous);
+    toast('⚠️ تنظیم دسترسی‌پذیری ذخیره نشد؛ مقدار قبلی حفظ شد');
+    return false;
+  }
   document.body.classList.toggle('a11y-on', !!d.settings.a11y);
   toast(d.settings.a11y ? 'دسترسی‌پذیری بیشتر فعال شد' : 'حالت عادی');
   render();
+  return true;
 }
 function applyA11yFocus() {
   const d = Store.get();
@@ -1193,15 +1239,16 @@ function periodLeadIds(kind) {
   }
   return leadIds;
 }
-function autoSplitTasks(kind) {
+async function autoSplitTasks(kind) {
   kind = kind || 'attend';
   const d = Store.get();
   const leadIds = periodLeadIds(kind);
   if (leadIds.length < 1) {
     toast('اول مسئولان این دوره را در کارت دوره مشخص کنید');
-    return;
+    return false;
   }
   const map = assignMap(kind);
+  const previous = { ...map };
   Object.keys(map).forEach(k => delete map[k]);
   const members = d.members
     .slice()
@@ -1209,19 +1256,31 @@ function autoSplitTasks(kind) {
   members.forEach((m, i) => {
     map[m.id] = leadIds[i % leadIds.length];
   });
-  Store.save();
+  if (!(await persistAppChange(() => {
+    Object.keys(map).forEach(k => delete map[k]);
+    Object.assign(map, previous);
+  }))) {
+    toast('⚠️ تقسیم وظایف ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   logActivity('تقسیم خودکار ' + (kind === 'fee' ? 'شهریه' : 'حضور'));
   toast('✅ تقسیم بین ' + Jalali.toFa(leadIds.length) + ' مسئول');
   render();
+  return true;
 }
-function clearSplit(kind) {
+async function clearSplit(kind) {
   kind = kind || 'attend';
   const d = Store.get();
   d.assignments = d.assignments || { attend: {}, fee: {} };
+  const previous = { ...(d.assignments[kind] || {}) };
   d.assignments[kind] = {};
-  Store.save();
+  if (!(await persistAppChange(() => { d.assignments[kind] = previous; }))) {
+    toast('⚠️ پاک‌کردن تقسیم ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   toast('تقسیم پاک شد');
   render();
+  return true;
 }
 function workloadHTML(kind) {
   const d = Store.get();
@@ -1280,11 +1339,19 @@ function wireMineToggle(kind) {
   kind = kind || 'attend';
   const cb = document.getElementById('onlyMineCb');
   if (cb)
-    cb.onchange = () => {
+    cb.onchange = async () => {
       const d = Store.get();
+      const previous = !!d.settings.onlyMine;
       d.settings.onlyMine = !!cb.checked;
-      Store.save();
+      if (!(await persistAppChange(() => {
+        d.settings.onlyMine = previous;
+        cb.checked = previous;
+      }))) {
+        toast('⚠️ فیلتر ذخیره نشد؛ مقدار قبلی حفظ شد');
+        return false;
+      }
       render();
+      return true;
     };
   const b = document.getElementById('btnAutoSplit');
   if (b) b.onclick = () => autoSplitTasks(kind);
@@ -1721,16 +1788,24 @@ function openCommandPalette() {
   filter();
   setTimeout(() => input.focus(), 50);
 }
-function toggleOled() {
+async function toggleOled() {
   const d = Store.get();
-  d.settings.oled = !d.settings.oled;
-  if (d.settings.oled) {
-    d.settings.theme = 'dark';
+  const previous = { oled: !!d.settings.oled, theme: d.settings.theme };
+  d.settings.oled = !previous.oled;
+  if (d.settings.oled) d.settings.theme = 'dark';
+  if (!(await persistAppChange(() => {
+    d.settings.oled = previous.oled;
+    d.settings.theme = previous.theme;
+  }))) {
+    applyOled();
+    applyTheme();
+    toast('⚠️ تنظیم OLED ذخیره نشد؛ مقدار قبلی حفظ شد');
+    return false;
   }
-  Store.save();
   document.body.classList.toggle('oled', !!d.settings.oled);
   toast(d.settings.oled ? 'OLED تیره فعال' : 'OLED خاموش');
   render();
+  return true;
 }
 function applyOled() {
   const d = Store.get();
@@ -1795,11 +1870,17 @@ function addUndoEntries(entries) {
   d.undoStack = (d.undoStack || []).concat(entries.map(e => Object.assign({ t: Date.now() }, e)));
   if (d.undoStack.length > 30) d.undoStack = d.undoStack.slice(-30);
 }
-function pushUndo(entry, opts) {
+async function pushUndo(entry, opts) {
+  const d = Store.get();
+  const previous = (d.undoStack || []).slice();
   addUndoEntries([entry]);
-  Store.save();
+  if (!(await persistAppChange(() => { d.undoStack = previous; }))) {
+    toast('⚠️ سابقهٔ بازگشت ذخیره نشد');
+    return false;
+  }
   /* ارگونومی: وقتی پیام اختصاصی‌تر toastUndo نمایش داده می‌شود، نوار عمومی بازگشت بی‌صدا می‌ماند تا دو ویجت روی هم نیفتند */
   if (!(opts && opts.silent)) showUndoBar(entry.label || 'عملیات');
+  return true;
 }
 function showUndoBar(label) {
   let bar = document.getElementById('undoBar');
@@ -1817,26 +1898,37 @@ function showUndoBar(label) {
   clearTimeout(_undoUI.timer);
   _undoUI.timer = setTimeout(() => bar.classList.remove('show'), 8000);
 }
-function performUndo() {
+async function performUndo() {
   const d = Store.get();
+  const previousStack = (d.undoStack || []).slice();
   const u = (d.undoStack || []).pop();
   if (!u) {
     toast('چیزی برای بازگشت نیست');
-    return;
+    return false;
   }
-  if (u.type === 'att') {
-    d.sessions[u.key] = d.sessions[u.key] || {};
-    if (u.prev == null) delete d.sessions[u.key][u.mid];
-    else d.sessions[u.key][u.mid] = u.prev;
-  } else if (u.type === 'fee') {
-    d.fees[u.key] = d.fees[u.key] || {};
-    if (u.prev == null) delete d.fees[u.key][u.mid];
-    else d.fees[u.key][u.mid] = u.prev;
+  const bucketName = u.type === 'att' ? 'sessions' : 'fees';
+  const hadBucket = Object.prototype.hasOwnProperty.call(d, bucketName);
+  const bucket = d[bucketName] || (d[bucketName] = {});
+  const hadGroup = Object.prototype.hasOwnProperty.call(bucket, u.key);
+  const previousGroup = hadGroup ? { ...bucket[u.key] } : null;
+  if (u.type === 'att' || u.type === 'fee') {
+    bucket[u.key] = bucket[u.key] || {};
+    if (u.prev == null) delete bucket[u.key][u.mid];
+    else bucket[u.key][u.mid] = u.prev;
   }
-  Store.save();
+  if (!(await persistAppChange(() => {
+    d.undoStack = previousStack;
+    if (hadGroup) bucket[u.key] = previousGroup;
+    else delete bucket[u.key];
+    if (!hadBucket && Object.keys(bucket).length === 0) delete d[bucketName];
+  }))) {
+    toast('⚠️ بازگشت ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
   document.getElementById('undoBar') && document.getElementById('undoBar').classList.remove('show');
   toast('↩ بازگردانده شد');
   render();
+  return true;
 }
 function absenceRisk(id) {
   const d = Store.get();
@@ -2460,27 +2552,412 @@ function workflowStripHTML() {
 
 function currentUser() {
   const d = Store.get();
-  if (!d.users || !d.users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin' };
+  const users = Array.isArray(d.users) ? d.users : [];
+  if (!users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin', status: 'active' };
+  const activeUsers = users.filter(user => user && user.status !== 'inactive');
   if (d.currentUserId) {
-    const u = d.users.find(x => x.id === d.currentUserId);
-    if (u) return u;
+    const user = activeUsers.find(item => item.id === d.currentUserId);
+    if (user) return user;
   }
-  // if login not required, default first admin or first user
-  if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin') || d.users[0];
+  if (!d.settings.requireLogin)
+    return activeUsers.find(user => user.role === 'admin') || activeUsers[0] || null;
   return null;
 }
+function getEffectivePermissions(user) {
+  const role = user && user.role;
+  const rolePermissions =
+    role && Object.prototype.hasOwnProperty.call(ROLE_PERMS, role) ? ROLE_PERMS[role] : null;
+  const effective = Object.fromEntries(
+    Object.keys(ROLE_PERMS.admin).map(permission => [
+      permission,
+      !!(rolePermissions && rolePermissions[permission]),
+    ])
+  );
+  (Array.isArray(user && user.permissionGrants) ? user.permissionGrants : []).forEach(permission => {
+    if (Object.prototype.hasOwnProperty.call(effective, permission)) effective[permission] = true;
+  });
+  return effective;
+}
+function canUser(user, perm) {
+  if (
+    !user ||
+    user.status === 'inactive' ||
+    typeof perm !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, perm)
+  )
+    return false;
+  const permissions = getEffectivePermissions(user);
+  if (perm === 'more' || perm === 'reports')
+    return !!(permissions.more || permissions.reports || permissions.home || permissions.help);
+  return permissions[perm] === true;
+}
 function can(perm) {
-  const u = currentUser();
-  if (!u) return false;
-  const p = ROLE_PERMS[u.role] || ROLE_PERMS.view;
-  if (perm === 'more' || perm === 'reports') return !!(p.more || p.reports || p.home || p.help);
-  return !!p[perm];
+  return canUser(currentUser(), perm);
 }
 function requirePerm(perm, msg) {
   if (can(perm)) return true;
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
 }
+function isActiveAdministrator(user) {
+  return !!user && user.role === 'admin' && user.status !== 'inactive';
+}
+function sanitizeAdminAuditState(state) {
+  if (!state || typeof state !== 'object') return null;
+  const grants = Array.isArray(state.permissionGrants)
+    ? [...new Set(state.permissionGrants.filter(permission =>
+        typeof permission === 'string' &&
+        Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, permission)
+      ))]
+    : [];
+  return {
+    status: state.status === 'inactive' ? 'inactive' : 'active',
+    role: typeof state.role === 'string' ? state.role.slice(0, 40) : '',
+    permissionGrants: grants,
+  };
+}
+function appendAdminAuditEvent(input) {
+  if (!input || input.outcome !== 'success') return null;
+  const data = Store.get();
+  const actor = (data.users || []).find(user => user && user.id === input.actorId);
+  const allowedActions = ['user.deactivate', 'user.restore', 'permission.grant', 'permission.revoke'];
+  if (!actor || !canUser(actor, 'settings') || !allowedActions.includes(input.action)) return null;
+  const targetIds = [...new Set(
+    (Array.isArray(input.targetIds) ? input.targetIds : [])
+      .filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128)
+  )].slice(0, 50);
+  if (!targetIds.length) return null;
+  const parsedDate = input.occurredAt ? new Date(input.occurredAt) : new Date();
+  const event = {
+    id: Store.uid(),
+    actorId: actor.id,
+    action: input.action,
+    targetIds,
+    before: sanitizeAdminAuditState(input.before),
+    after: sanitizeAdminAuditState(input.after),
+    occurredAt: Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString(),
+    outcome: 'success',
+  };
+  data.adminAuditLog = Array.isArray(data.adminAuditLog) ? data.adminAuditLog : [];
+  data.adminAuditLog.unshift(event);
+  if (data.adminAuditLog.length > 200) data.adminAuditLog = data.adminAuditLog.slice(0, 200);
+  return event;
+}
+function countActiveAdministrators(data = Store.get()) {
+  const users = data && Array.isArray(data.users) ? data.users : [];
+  return users.filter(user => user && user.role === 'admin' && user.status !== 'inactive').length;
+}
+async function deactivateUser(userId, actor = currentUser()) {
+  const data = Store.get();
+  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
+  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+    toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را غیرفعال کند');
+    return false;
+  }
+  const target = (data.users || []).find(user => user.id === userId);
+  if (!target || target.status === 'inactive') return false;
+  if (target.id === actor.id) {
+    toast('برای جلوگیری از قفل‌شدن حساب، امکان غیرفعال‌کردن کاربر فعلی وجود ندارد');
+    return false;
+  }
+  if (target.role === 'admin' && target.status !== 'inactive' && countActiveAdministrators(data) <= 1) {
+    toast('⛔ آخرین مدیر فعال قابل غیرفعال‌سازی نیست');
+    return false;
+  }
+  const previous = { ...target };
+  const previousAudit = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : [];
+  let saved = false;
+  target.status = 'inactive';
+  target.deactivatedAt = new Date().toISOString();
+  target.deactivatedBy = persistedActor.id;
+  const auditEvent = appendAdminAuditEvent({
+    actorId: persistedActor.id,
+    action: 'user.deactivate',
+    targetIds: [target.id],
+    before: previous,
+    after: target,
+    occurredAt: target.deactivatedAt,
+    outcome: 'success',
+  });
+  if (!auditEvent) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    return false;
+  }
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    toast('⚠️ غیرفعال‌سازی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
+  render();
+  toast('کاربر غیرفعال شد؛ سوابق او حفظ شده است');
+  return true;
+}
+async function restoreUser(userId, actor = currentUser()) {
+  const data = Store.get();
+  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
+  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+    toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را بازیابی کند');
+    return false;
+  }
+  const target = (data.users || []).find(user => user.id === userId);
+  if (!target || target.status !== 'inactive') return false;
+  const previous = { ...target };
+  const previousAudit = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : [];
+  target.status = 'active';
+  delete target.deactivatedAt;
+  delete target.deactivatedBy;
+  const auditEvent = appendAdminAuditEvent({
+    actorId: persistedActor.id,
+    action: 'user.restore',
+    targetIds: [target.id],
+    before: previous,
+    after: target,
+    outcome: 'success',
+  });
+  if (!auditEvent) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    return false;
+  }
+  let saved = false;
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    data.adminAuditLog = previousAudit;
+    toast('⚠️ بازیابی ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
+  render();
+  toast('کاربر با موفقیت بازیابی شد');
+  return true;
+}
+
+let userBatchInProgress = false;
+function getPersistedAdministrator(actor, data = Store.get()) {
+  const persisted = (data.users || []).find(user => actor && user.id === actor.id);
+  return persisted && canUser(persisted, 'settings') ? persisted : null;
+}
+function previewUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const data = Store.get();
+  const persistedActor = getPersistedAdministrator(actor, data);
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  const targets = ids.map(userId => {
+    const user = (data.users || []).find(item => item.id === userId);
+    let reason = '';
+    if (!persistedActor) reason = 'فقط مدیر فعال ثبت‌شده مجاز است';
+    else if (!user) reason = 'کاربر پیدا نشد';
+    else if (action === 'deactivate') {
+      if (user.status === 'inactive') reason = 'کاربر از قبل غیرفعال است';
+      else if (user.id === persistedActor.id) reason = 'غیرفعال‌سازی حساب مدیرِ واردشده مجاز نیست';
+      else if (user.role === 'admin' && user.status !== 'inactive' && countActiveAdministrators(data) <= 1)
+        reason = 'آخرین مدیر فعال قابل غیرفعال‌سازی نیست';
+    } else if (action === 'restore') {
+      if (user.status !== 'inactive') reason = 'کاربر از قبل فعال است';
+    } else if (action === 'grantCapability' || action === 'revokeCapability') {
+      if (user.status === 'inactive') reason = 'برای کاربر غیرفعال مجوز تغییر نمی‌کند';
+      const capability = payload && payload.capability;
+      if (
+        typeof capability !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, capability)
+      ) reason = 'قابلیت انتخاب‌شده معتبر نیست';
+      else {
+        const grants = Array.isArray(user.permissionGrants) ? user.permissionGrants : [];
+        const basePermissions = getEffectivePermissions({ ...user, permissionGrants: [] });
+        if (action === 'grantCapability') {
+          if (canUser(user, capability)) reason = 'این قابلیت از قبل فعال است';
+        } else if (!grants.includes(capability)) {
+          reason = basePermissions[capability]
+            ? 'مجوز پایهٔ نقش قابل لغو نیست'
+            : 'این قابلیت به‌صورت افزوده اعطا نشده است';
+        }
+      }
+    } else reason = 'نوع عملیات پشتیبانی نمی‌شود';
+    return {
+      userId,
+      name: user ? user.name : '',
+      eligible: !reason,
+      reason,
+      before: user
+        ? {
+            status: user.status || 'active',
+            role: user.role,
+            permissionGrants: Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [],
+          }
+        : null,
+    };
+  });
+  return {
+    action,
+    total: targets.length,
+    eligible: targets.filter(target => target.eligible),
+    blocked: targets.filter(target => !target.eligible),
+    targets,
+  };
+}
+async function applyUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  if (userBatchInProgress)
+    return {
+      success: 0,
+      failed: 0,
+      busy: true,
+      results: [],
+    };
+  userBatchInProgress = true;
+  const results = [];
+  try {
+    for (const userId of ids) {
+      const data = Store.get();
+      const persistedActor = getPersistedAdministrator(actor, data);
+      const preview = previewUserBatchAction([userId], action, payload, persistedActor);
+      const target = preview.targets[0];
+      if (!target || !target.eligible) {
+        results.push({ userId, success: false, reason: target ? target.reason : 'کاربر پیدا نشد' });
+        continue;
+      }
+      let ok = false;
+      if (action === 'deactivate') ok = await deactivateUser(userId, persistedActor);
+      else if (action === 'restore') ok = await restoreUser(userId, persistedActor);
+      else {
+        const user = (Store.get().users || []).find(item => item.id === userId);
+        if (!user || !getPersistedAdministrator(persistedActor)) {
+          results.push({ userId, success: false, reason: 'مجوز مدیر معتبر نیست' });
+          continue;
+        }
+        const previous = { ...user };
+        const previousAudit = Array.isArray(Store.get().adminAuditLog)
+          ? Store.get().adminAuditLog.slice()
+          : [];
+        const grants = Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [];
+        if (action === 'grantCapability') grants.push(payload.capability);
+        else grants.splice(grants.indexOf(payload.capability), 1);
+        user.permissionGrants = [...new Set(grants)];
+        const auditEvent = appendAdminAuditEvent({
+          actorId: persistedActor.id,
+          action: action === 'grantCapability' ? 'permission.grant' : 'permission.revoke',
+          targetIds: [userId],
+          before: previous,
+          after: user,
+          outcome: 'success',
+        });
+        if (!auditEvent) {
+          Object.keys(user).forEach(key => delete user[key]);
+          Object.assign(user, previous);
+          Store.get().adminAuditLog = previousAudit;
+          results.push({ userId, success: false, reason: 'ثبت سابقهٔ مدیریتی ممکن نشد' });
+          continue;
+        }
+        try {
+          ok = (await Store.save()) !== false;
+        } catch (error) {
+          ok = false;
+        }
+        if (!ok) {
+          Object.keys(user).forEach(key => delete user[key]);
+          Object.assign(user, previous);
+          Store.get().adminAuditLog = previousAudit;
+        } else render();
+      }
+      results.push({
+        userId,
+        success: ok,
+        reason: ok ? '' : 'ذخیره‌سازی ناموفق بود؛ تغییر بازگردانده شد',
+      });
+    }
+  } finally {
+    userBatchInProgress = false;
+  }
+  const success = results.filter(result => result.success).length;
+  return { success, failed: results.length - success, busy: false, results };
+}
+function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSelectedUserIds || [])]) {
+  if (!requirePerm('settings')) return false;
+  const preview = previewUserBatchAction(userIds, action, payload, currentUser());
+  const actionLabels = {
+    deactivate: 'غیرفعال‌سازی کاربران',
+    restore: 'بازیابی کاربران',
+    grantCapability: 'اعطای مجوز افزوده',
+    revokeCapability: 'لغو مجوز افزوده',
+  };
+  const rows = preview.targets.map(target =>
+    '<div class="user-batch-preview-row"><b>' +
+    esc(target.name || target.userId) +
+    '</b><span class="' +
+    (target.eligible ? 'text-ok' : 'text-warn') +
+    '">' +
+    (target.eligible ? 'قابل اجرا' : esc(target.reason)) +
+    '</span></div>'
+  ).join('');
+  const previewDialog = modal(
+    '<h3 style="font-weight:800">' + esc(actionLabels[action] || 'بازبینی عملیات') + '</h3>' +
+    '<p class="role-hint">پیش از تأیید، همهٔ کاربران و موارد مسدودشده را بررسی کنید. هنوز هیچ تغییری اعمال نشده است.</p>' +
+    '<div class="user-batch-preview-list">' + (rows || '<p>کاربری انتخاب نشده است.</p>') + '</div>' +
+    '<p class="stat-line">قابل اجرا: ' + Jalali.toFa(preview.eligible.length) +
+    ' · مسدود: ' + Jalali.toFa(preview.blocked.length) + '</p>' +
+    '<div class="row user-batch-preview-actions"><button type="button" class="btn p" id="userBatchConfirm" ' +
+    (preview.eligible.length ? '' : 'disabled') +
+    '>تأیید و اجرا</button><button type="button" class="btn ghost" id="userBatchCancel">انصراف</button></div>'
+  );
+  const previewPanel = previewDialog.panel || previewDialog;
+  const previewOverlay = previewDialog.overlay || previewPanel;
+  const cancel = previewPanel.querySelector('#userBatchCancel');
+  if (cancel) cancel.onclick = () => previewOverlay.remove();
+  const confirm = previewPanel.querySelector('#userBatchConfirm');
+  if (confirm) confirm.onclick = async () => {
+    confirm.disabled = true;
+    const eligibleIds = preview.eligible.map(target => target.userId);
+    const result = await applyUserBatchAction(eligibleIds, action, payload, currentUser());
+    const failedIds = [
+      ...preview.blocked.map(target => target.userId),
+      ...result.results.filter(item => !item.success).map(item => item.userId),
+    ];
+    window._mctSelectedUserIds = new Set(failedIds);
+    previewOverlay.remove();
+    render();
+    const resultRows = [
+      ...preview.blocked.map(target =>
+        '<div class="user-batch-preview-row"><b>' + esc(target.name || target.userId) +
+        '</b><span class="text-warn">انجام نشد: ' + esc(target.reason) + '</span></div>'
+      ),
+      ...result.results.map(item => {
+        const target = preview.targets.find(entry => entry.userId === item.userId);
+        return '<div class="user-batch-preview-row"><b>' +
+          esc(target ? target.name : item.userId) +
+          '</b><span class="' + (item.success ? 'text-ok' : 'text-warn') + '">' +
+          (item.success ? 'موفق' : 'ناموفق: ' + esc(item.reason)) +
+          '</span></div>';
+      }),
+    ].join('');
+    const resultDialog = modal(
+      '<h3 style="font-weight:800">نتیجهٔ عملیات گروهی</h3>' +
+      '<p class="role-hint">موفق: ' + Jalali.toFa(result.success) +
+      ' · ناموفق یا مسدود: ' + Jalali.toFa(preview.blocked.length + result.failed) + '</p>' +
+      '<div class="user-batch-preview-list">' + resultRows + '</div>' +
+      '<button type="button" class="btn p" id="userBatchResultClose" style="width:100%;margin-top:10px">بستن</button>'
+    );
+    const resultPanel = resultDialog.panel || resultDialog;
+    const resultOverlay = resultDialog.overlay || resultPanel;
+    const close = resultPanel.querySelector('#userBatchResultClose');
+    if (close) close.onclick = () => resultOverlay.remove();
+  };
+  return true;
+}
+window.showUserBatchPreview = showUserBatchPreview;
 async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
@@ -2503,6 +2980,43 @@ async function logoutUser() {
 }
 /* محدودسازی تلاش ورود — رمز ۴ رقمی ذاتاً قابل حدس است؛ پس از ۵ تلاش ناموفق،
    ورود با تأخیر فزاینده قفل می‌شود (در همین نشست؛ با بازکردن دوباره اپ بازنشانی می‌شود). */
+/* PIN security: PBKDF2-HMAC-SHA-256 with a per-user 128-bit random salt. */
+const PIN_ITER = 600000;
+const LEGACY_PIN_ITER = 60000;
+function randSalt() {
+  const bytes = new Uint8Array(16);
+  if (!globalThis.crypto || !globalThis.crypto.getRandomValues) throw new Error('Secure randomness is unavailable');
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+async function hashPin(pin, salt, iterations = PIN_ITER) {
+  try {
+    const rounds = Number(iterations);
+    if (!/^\d{4}$/.test(String(pin)) || !/^[0-9a-f]{32}$/i.test(String(salt))) return null;
+    if (!Number.isSafeInteger(rounds) || rounds < 1000 || rounds > PIN_ITER) return null;
+    if (!globalThis.crypto || !globalThis.crypto.subtle || typeof TextEncoder !== 'function') return null;
+    const key = await globalThis.crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(String(pin)),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const bits = await globalThis.crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: new Uint8Array(String(salt).match(/../g).map(byte => parseInt(byte, 16))),
+        iterations: rounds,
+        hash: 'SHA-256',
+      },
+      key,
+      256
+    );
+    return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch (error) {
+    return null;
+  }
+}
 const PIN_MAX_FAILS = 5;
 const _pinFails = Object.create(null);
 function pinLockSeconds(userId) {
@@ -2521,6 +3035,10 @@ async function loginUser(userId, pin) {
   const u = d.users.find(x => x.id === userId);
   if (!u) {
     toast('کاربر یافت نشد');
+    return false;
+  }
+  if (u.status === 'inactive') {
+    toast('این کاربر غیرفعال است و امکان ورود ندارد');
     return false;
   }
   const wait = pinLockSeconds(userId);
@@ -2645,7 +3163,7 @@ Pages.help = Pages_help;
 
 function Pages_login(el) {
   const d = Store.get();
-  const users = d.users || [];
+  const users = (d.users || []).filter(user => user && user.status !== 'inactive');
   let sel = users[0] ? users[0].id : '';
   let pin = '';
   const draw = () => {
@@ -2741,9 +3259,10 @@ async function saveUserForm(id) {
     const u = d.users.find(x => x.id === id);
     if (!u) return false;
     if (
+      u.status !== 'inactive' &&
       u.role === 'admin' &&
       role !== 'admin' &&
-      d.users.filter(x => x.role === 'admin').length <= 1
+      countActiveAdministrators(d) <= 1
     ) {
       toast('⛔ آخرین مدیر را نمی‌توان از نقش مدیر خارج کرد');
       return false;
@@ -2752,7 +3271,7 @@ async function saveUserForm(id) {
     rec.name = name;
     rec.role = role;
   } else {
-    rec = { id: Store.uid(), name: name, role: role };
+    rec = { id: Store.uid(), name: name, role: role, status: 'active' };
     d.users.push(rec);
   }
   if (pin) {
@@ -2795,36 +3314,13 @@ async function saveUserForm(id) {
   return true;
 }
 function delUser(id) {
-  if (!requirePerm('settings')) return;
-  const d = Store.get();
-  const target = d.users.find(x => x.id === id);
-  if (target && target.role === 'admin' && d.users.filter(x => x.role === 'admin').length <= 1) {
-    toast('⛔ آخرین مدیر قابل حذف نیست');
-    return;
-  }
-  if (d.users.length <= 1) {
-    toast('حداقل یک کاربر لازم است');
-    return;
-  }
-  confirm2('این کاربر حذف شود؟', async () => {
-    const previousUsers = d.users.map(u => Object.assign({}, u)),
-      previousCurrent = d.currentUserId;
-    d.users = d.users.filter(x => x.id !== id);
-    if (d.currentUserId === id) d.currentUserId = d.users[0].id;
-    let saved = false;
-    try {
-      saved = (await Store.save()) !== false;
-    } catch (e) {
-      saved = false;
-    }
-    if (!saved) {
-      d.users = previousUsers;
-      d.currentUserId = previousCurrent;
-      toast('⚠️ حذف کاربر ذخیره نشد؛ اطلاعات قبلی حفظ شد');
-      return;
-    }
-    render();
+  if (!requirePerm('settings')) return false;
+  const target = (Store.get().users || []).find(user => user.id === id);
+  if (!target || target.status === 'inactive') return false;
+  confirm2('این کاربر غیرفعال شود؟ سوابق و اطلاعات او حذف نخواهد شد.', async () => {
+    await deactivateUser(id, currentUser());
   });
+  return true;
 }
 function userForm(id) {
   if (!requirePerm('settings')) return;
@@ -3233,8 +3729,12 @@ async function enableNotifs() {
     return;
   }
   const d = Store.get();
+  const previous = !!d.settings.notif;
   d.settings.notif = true;
-  Store.save();
+  if (!(await persistAppChange(() => { d.settings.notif = previous; }))) {
+    toast('⚠️ تنظیم اعلان ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   scheduleClassNotif();
   /* ثبت periodicSync (بهترین‌تلاش) — فقط روی اپ نصب‌شده کروم پشتیبانی می‌شود؛ در غیر این‌صورت روش فعلی کار می‌کند */
   try {
@@ -3910,6 +4410,9 @@ window.compactSyncExport = compactSyncExport;
 window.editTemplates = editTemplates;
 window.toggleAutoTheme = toggleAutoTheme;
 window.logActivity = logActivity;
+window.storageInfo = storageInfo;
+window.isActiveAdministrator = isActiveAdministrator;
+window.appendAdminAuditEvent = appendAdminAuditEvent;
 window.careQueue = careQueue;
 window.startSpeech = startSpeech;
 window.enableNotifs = enableNotifs;
@@ -3918,7 +4421,7 @@ window.shareClassCode = shareClassCode;
 window.scheduleClassNotif = scheduleClassNotif;
 /* pruneSessions در این نسخه پیاده‌سازی نشده؛ ارجاع به آن در مخزن حذف شده است */
 window.setClassName = setClassName;
-/* storageInfo در این نسخه پیاده‌سازی نشده؛ exposing حذف شد */
+/* storageInfo is exposed by app.js for the settings storage summary. */
 window.addGroup = addGroup;
 window.delGroup = delGroup;
 
