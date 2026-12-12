@@ -144,22 +144,25 @@ test('audit history survives reload and backup import', async ({ page }) => {
 test('administrative audit view is visible to an active admin only', async ({ page }) => {
   await seedUsers(page, [
     { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
-    { id: 'support', name: 'حامی', role: 'support', status: 'active' },
+    { id: 'support', name: 'حامی', role: 'support', status: 'active', permissionGrants: ['settings'] },
   ]);
 
   const adminVisible = await page.evaluate(() => {
     Pages.settings(document.getElementById('app'));
     return !!document.getElementById('adminAuditCard');
   });
-  const supportVisible = await page.evaluate(async () => {
+  const supportAccess = await page.evaluate(async () => {
     Store.get().currentUserId = 'support';
     await Store.save();
     Pages.settings(document.getElementById('app'));
-    return !!document.getElementById('adminAuditCard');
+    return {
+      canManageSettings: canUser(currentUser(), 'settings'),
+      auditVisible: !!document.getElementById('adminAuditCard'),
+    };
   });
 
   expect(adminVisible).toBe(true);
-  expect(supportVisible).toBe(false);
+  expect(supportAccess).toEqual({ canManageSettings: true, auditVisible: false });
 });
 
 
