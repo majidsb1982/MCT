@@ -2980,6 +2980,43 @@ async function logoutUser() {
 }
 /* محدودسازی تلاش ورود — رمز ۴ رقمی ذاتاً قابل حدس است؛ پس از ۵ تلاش ناموفق،
    ورود با تأخیر فزاینده قفل می‌شود (در همین نشست؛ با بازکردن دوباره اپ بازنشانی می‌شود). */
+/* PIN security: PBKDF2-HMAC-SHA-256 with a per-user 128-bit random salt. */
+const PIN_ITER = 600000;
+const LEGACY_PIN_ITER = 60000;
+function randSalt() {
+  const bytes = new Uint8Array(16);
+  if (!globalThis.crypto || !globalThis.crypto.getRandomValues) throw new Error('Secure randomness is unavailable');
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+async function hashPin(pin, salt, iterations = PIN_ITER) {
+  try {
+    const rounds = Number(iterations);
+    if (!/^\\d{4}$/.test(String(pin)) || !/^[0-9a-f]{32}$/i.test(String(salt))) return null;
+    if (!Number.isSafeInteger(rounds) || rounds < LEGACY_PIN_ITER || rounds > PIN_ITER) return null;
+    if (!globalThis.crypto || !globalThis.crypto.subtle || typeof TextEncoder !== 'function') return null;
+    const key = await globalThis.crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(String(pin)),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const bits = await globalThis.crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: new Uint8Array(String(salt).match(/../g).map(byte => parseInt(byte, 16))),
+        iterations: rounds,
+        hash: 'SHA-256',
+      },
+      key,
+      256
+    );
+    return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch (error) {
+    return null;
+  }
+}
 const PIN_MAX_FAILS = 5;
 const _pinFails = Object.create(null);
 function pinLockSeconds(userId) {
