@@ -2038,3 +2038,17 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
 });
+
+
+test('desktop navigation stays in its side rail without covering page content', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium');
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto('/');
+  const layout = await page.evaluate(() => {
+    const nav = document.getElementById('nav').getBoundingClientRect();
+    const app = document.getElementById('app').getBoundingClientRect();
+    return { navWidth: nav.width, navLeft: nav.left, appRight: app.right };
+  });
+  expect(layout.navWidth).toBeLessThanOrEqual(100);
+  expect(layout.navLeft).toBeGreaterThanOrEqual(layout.appRight - 1);
+});
