@@ -504,7 +504,7 @@ test('supporter report falls back to the active session when the optional select
     d.currentUserId = 'report-admin';
     d.settings.requireLogin = false;
     d.members = [{ id: 'report-member', name: 'عضو آزمون', phones: [], roles: [], group: 'عمومی' }];
-    d.sessions = { '1405-01-08': { 'report-member': { p1: 'present', note: 'گزارش جلسه فعال' } } };
+    d.sessions = { '1405-01-08': { 'report-member': { p1: 'absent', note: 'گزارش جلسه فعال' } } };
     d._lastSession = '1405-01-08';
     if (!(await Store.save())) throw new Error('test fixture could not be saved');
   });
