@@ -295,10 +295,14 @@ test('v25 user records migrate additively to active lifecycle metadata', async (
       role: u.role,
       pinHash: u.pinHash,
       status: u.status,
+      deactivatedAt: u.deactivatedAt,
+      deactivatedBy: u.deactivatedBy,
     })),
     legacy.users.map(u => ({
       ...u,
       status: 'active',
+      deactivatedAt: null,
+      deactivatedBy: null,
     }))
   );
   assert.strictEqual(migrated.currentUserId, 'legacy-support');
