@@ -488,6 +488,16 @@ function storageInfo() {
     return { ok: false, kb: 0, mb: '0.00', pct: 0, sessions: 0, members: 0 };
   }
 }
+async function persistAppChange(rollback) {
+  try {
+    if ((await Store.save()) !== false) return true;
+  } catch (e) {}
+  try {
+    if (typeof rollback === 'function') rollback();
+  } catch (e) {}
+  return false;
+}
+
 function logActivity(text) {
   try {
     const d = Store.get();
@@ -499,7 +509,8 @@ function logActivity(text) {
       text: String(text).slice(0, 120),
     });
     if (d.activityLog.length > 80) d.activityLog = d.activityLog.slice(0, 80);
-    Store.save();
+    // Activity history is best-effort; do not leak an unhandled async rejection.
+    void Store.save().catch(() => {});
   } catch (e) {}
 }
 function sessionCompareHTML() {
@@ -756,15 +767,20 @@ async function toggleAutoTheme() {
   toast(d.settings.autoTheme ? 'تم خودکار روشن شد' : 'تم خودکار خاموش شد');
   render();
 }
-function applyAutoTheme() {
+async function applyAutoTheme() {
   const d = Store.get();
-  if (!d.settings.autoTheme) return;
+  if (!d.settings.autoTheme) return true;
   const h = new Date().getHours();
   const dark = h >= 19 || h < 7;
   if (document.body.classList.contains('dark') !== dark) {
+    const previousTheme = d.settings.theme;
     d.settings.theme = dark ? 'dark' : 'light';
-    Store.save();
+    if (!(await persistAppChange(() => { d.settings.theme = previousTheme; }))) {
+      applyTheme();
+      return false;
+    }
   }
+  return true;
 }
 // Keyboard shortcuts desktop
 function bindShortcuts() {
@@ -828,10 +844,15 @@ function bindShortcuts() {
     }
   });
 }
-function markBackupDone() {
+async function markBackupDone() {
   const d = Store.get();
+  const previous = d.settings.lastBackupAt;
   d.settings.lastBackupAt = Date.now();
-  Store.save();
+  if (!(await persistAppChange(() => { d.settings.lastBackupAt = previous; }))) {
+    toast('⚠️ زمان آخرین پشتیبان ذخیره نشد');
+    return false;
+  }
+  return true;
 }
 
 /* ============ v13: انسان‌محور + شبکه اجتماعی + هوشمند ============ */
@@ -1148,13 +1169,19 @@ async function toggleFocusMode() {
   else render();
   return true;
 }
-function toggleA11y() {
+async function toggleA11y() {
   const d = Store.get();
-  d.settings.a11y = !d.settings.a11y;
-  Store.save();
+  const previous = !!d.settings.a11y;
+  d.settings.a11y = !previous;
+  if (!(await persistAppChange(() => { d.settings.a11y = previous; }))) {
+    document.body.classList.toggle('a11y-on', previous);
+    toast('⚠️ تنظیم دسترسی‌پذیری ذخیره نشد؛ مقدار قبلی حفظ شد');
+    return false;
+  }
   document.body.classList.toggle('a11y-on', !!d.settings.a11y);
   toast(d.settings.a11y ? 'دسترسی‌پذیری بیشتر فعال شد' : 'حالت عادی');
   render();
+  return true;
 }
 function applyA11yFocus() {
   const d = Store.get();
@@ -1212,15 +1239,16 @@ function periodLeadIds(kind) {
   }
   return leadIds;
 }
-function autoSplitTasks(kind) {
+async function autoSplitTasks(kind) {
   kind = kind || 'attend';
   const d = Store.get();
   const leadIds = periodLeadIds(kind);
   if (leadIds.length < 1) {
     toast('اول مسئولان این دوره را در کارت دوره مشخص کنید');
-    return;
+    return false;
   }
   const map = assignMap(kind);
+  const previous = { ...map };
   Object.keys(map).forEach(k => delete map[k]);
   const members = d.members
     .slice()
@@ -1228,19 +1256,31 @@ function autoSplitTasks(kind) {
   members.forEach((m, i) => {
     map[m.id] = leadIds[i % leadIds.length];
   });
-  Store.save();
+  if (!(await persistAppChange(() => {
+    Object.keys(map).forEach(k => delete map[k]);
+    Object.assign(map, previous);
+  }))) {
+    toast('⚠️ تقسیم وظایف ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   logActivity('تقسیم خودکار ' + (kind === 'fee' ? 'شهریه' : 'حضور'));
   toast('✅ تقسیم بین ' + Jalali.toFa(leadIds.length) + ' مسئول');
   render();
+  return true;
 }
-function clearSplit(kind) {
+async function clearSplit(kind) {
   kind = kind || 'attend';
   const d = Store.get();
   d.assignments = d.assignments || { attend: {}, fee: {} };
+  const previous = { ...(d.assignments[kind] || {}) };
   d.assignments[kind] = {};
-  Store.save();
+  if (!(await persistAppChange(() => { d.assignments[kind] = previous; }))) {
+    toast('⚠️ پاک‌کردن تقسیم ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   toast('تقسیم پاک شد');
   render();
+  return true;
 }
 function workloadHTML(kind) {
   const d = Store.get();
@@ -1299,11 +1339,19 @@ function wireMineToggle(kind) {
   kind = kind || 'attend';
   const cb = document.getElementById('onlyMineCb');
   if (cb)
-    cb.onchange = () => {
+    cb.onchange = async () => {
       const d = Store.get();
+      const previous = !!d.settings.onlyMine;
       d.settings.onlyMine = !!cb.checked;
-      Store.save();
+      if (!(await persistAppChange(() => {
+        d.settings.onlyMine = previous;
+        cb.checked = previous;
+      }))) {
+        toast('⚠️ فیلتر ذخیره نشد؛ مقدار قبلی حفظ شد');
+        return false;
+      }
       render();
+      return true;
     };
   const b = document.getElementById('btnAutoSplit');
   if (b) b.onclick = () => autoSplitTasks(kind);
@@ -1740,16 +1788,24 @@ function openCommandPalette() {
   filter();
   setTimeout(() => input.focus(), 50);
 }
-function toggleOled() {
+async function toggleOled() {
   const d = Store.get();
-  d.settings.oled = !d.settings.oled;
-  if (d.settings.oled) {
-    d.settings.theme = 'dark';
+  const previous = { oled: !!d.settings.oled, theme: d.settings.theme };
+  d.settings.oled = !previous.oled;
+  if (d.settings.oled) d.settings.theme = 'dark';
+  if (!(await persistAppChange(() => {
+    d.settings.oled = previous.oled;
+    d.settings.theme = previous.theme;
+  }))) {
+    applyOled();
+    applyTheme();
+    toast('⚠️ تنظیم OLED ذخیره نشد؛ مقدار قبلی حفظ شد');
+    return false;
   }
-  Store.save();
   document.body.classList.toggle('oled', !!d.settings.oled);
   toast(d.settings.oled ? 'OLED تیره فعال' : 'OLED خاموش');
   render();
+  return true;
 }
 function applyOled() {
   const d = Store.get();
@@ -1814,11 +1870,17 @@ function addUndoEntries(entries) {
   d.undoStack = (d.undoStack || []).concat(entries.map(e => Object.assign({ t: Date.now() }, e)));
   if (d.undoStack.length > 30) d.undoStack = d.undoStack.slice(-30);
 }
-function pushUndo(entry, opts) {
+async function pushUndo(entry, opts) {
+  const d = Store.get();
+  const previous = (d.undoStack || []).slice();
   addUndoEntries([entry]);
-  Store.save();
+  if (!(await persistAppChange(() => { d.undoStack = previous; }))) {
+    toast('⚠️ سابقهٔ بازگشت ذخیره نشد');
+    return false;
+  }
   /* ارگونومی: وقتی پیام اختصاصی‌تر toastUndo نمایش داده می‌شود، نوار عمومی بازگشت بی‌صدا می‌ماند تا دو ویجت روی هم نیفتند */
   if (!(opts && opts.silent)) showUndoBar(entry.label || 'عملیات');
+  return true;
 }
 function showUndoBar(label) {
   let bar = document.getElementById('undoBar');
@@ -1836,26 +1898,37 @@ function showUndoBar(label) {
   clearTimeout(_undoUI.timer);
   _undoUI.timer = setTimeout(() => bar.classList.remove('show'), 8000);
 }
-function performUndo() {
+async function performUndo() {
   const d = Store.get();
+  const previousStack = (d.undoStack || []).slice();
   const u = (d.undoStack || []).pop();
   if (!u) {
     toast('چیزی برای بازگشت نیست');
-    return;
+    return false;
   }
-  if (u.type === 'att') {
-    d.sessions[u.key] = d.sessions[u.key] || {};
-    if (u.prev == null) delete d.sessions[u.key][u.mid];
-    else d.sessions[u.key][u.mid] = u.prev;
-  } else if (u.type === 'fee') {
-    d.fees[u.key] = d.fees[u.key] || {};
-    if (u.prev == null) delete d.fees[u.key][u.mid];
-    else d.fees[u.key][u.mid] = u.prev;
+  const bucketName = u.type === 'att' ? 'sessions' : 'fees';
+  const hadBucket = Object.prototype.hasOwnProperty.call(d, bucketName);
+  const bucket = d[bucketName] || (d[bucketName] = {});
+  const hadGroup = Object.prototype.hasOwnProperty.call(bucket, u.key);
+  const previousGroup = hadGroup ? { ...bucket[u.key] } : null;
+  if (u.type === 'att' || u.type === 'fee') {
+    bucket[u.key] = bucket[u.key] || {};
+    if (u.prev == null) delete bucket[u.key][u.mid];
+    else bucket[u.key][u.mid] = u.prev;
   }
-  Store.save();
+  if (!(await persistAppChange(() => {
+    d.undoStack = previousStack;
+    if (hadGroup) bucket[u.key] = previousGroup;
+    else delete bucket[u.key];
+    if (!hadBucket && Object.keys(bucket).length === 0) delete d[bucketName];
+  }))) {
+    toast('⚠️ بازگشت ذخیره نشد؛ اطلاعات قبلی حفظ شد');
+    return false;
+  }
   document.getElementById('undoBar') && document.getElementById('undoBar').classList.remove('show');
   toast('↩ بازگردانده شد');
   render();
+  return true;
 }
 function absenceRisk(id) {
   const d = Store.get();
@@ -3619,8 +3692,12 @@ async function enableNotifs() {
     return;
   }
   const d = Store.get();
+  const previous = !!d.settings.notif;
   d.settings.notif = true;
-  Store.save();
+  if (!(await persistAppChange(() => { d.settings.notif = previous; }))) {
+    toast('⚠️ تنظیم اعلان ذخیره نشد؛ وضعیت قبلی حفظ شد');
+    return false;
+  }
   scheduleClassNotif();
   /* ثبت periodicSync (بهترین‌تلاش) — فقط روی اپ نصب‌شده کروم پشتیبانی می‌شود؛ در غیر این‌صورت روش فعلی کار می‌کند */
   try {
