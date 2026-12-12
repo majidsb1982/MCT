@@ -22,7 +22,7 @@
     "prepare": "husky install"
   },
   "devDependencies": {
-    "@playwright/test": "1.55.0",
+    "@playwright/test": "1.65.2",
     "@types/node": "^20.10.0",
     "@vitest/coverage-v8": "^1.0.0",
     "eslint": "^9.18.0",
