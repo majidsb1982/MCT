@@ -257,3 +257,51 @@ test('queued save snapshots reflect rollback from an earlier failed write', asyn
 });
 
 console.log('✅ Store layer unit tests completed successfully');
+
+
+test('v25 user records migrate additively to active lifecycle metadata', async () => {
+  const { encryptData } = await import('../../js/modules/store.js?v=132');
+  const legacy = {
+    v: 25,
+    settings: { requireLogin: true },
+    users: [
+      {
+        id: 'legacy-admin',
+        name: 'مدیر قدیمی',
+        role: 'admin',
+        pinHash: { h: 'a'.repeat(64), s: 'b'.repeat(32), i: 120000 },
+      },
+      {
+        id: 'legacy-support',
+        name: 'حامی قدیمی',
+        role: 'support',
+        pinHash: { h: 'c'.repeat(64), s: 'd'.repeat(32), i: 120000 },
+      },
+    ],
+    currentUserId: 'legacy-support',
+    members: [{ id: 'member-history', name: 'عضو دارای سابقه' }],
+    sessions: { '1405-01-01': { 'member-history': { p1: 'present' } } },
+    fees: { '1405-01-01': { 'member-history': { paid: true } } },
+  };
+  localStorage.setItem('mct:data', await encryptData(JSON.stringify(legacy)));
+  await import('../../js/core.js?user-lifecycle-v26-migration-test');
+
+  const migrated = globalThis.window.Store.get();
+  assert.strictEqual(migrated.v, 26);
+  assert.deepStrictEqual(
+    migrated.users.map(u => ({
+      id: u.id,
+      name: u.name,
+      role: u.role,
+      pinHash: u.pinHash,
+      status: u.status,
+    })),
+    legacy.users.map(u => ({
+      ...u,
+      status: 'active',
+    }))
+  );
+  assert.strictEqual(migrated.currentUserId, 'legacy-support');
+  assert.deepStrictEqual(migrated.sessions, legacy.sessions);
+  assert.deepStrictEqual(migrated.fees, legacy.fees);
+});
