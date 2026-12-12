@@ -496,6 +496,28 @@ test('supporter attendance report is isolated to the selected session', async ({
   await expect(report).not.toHaveValue(/دلیل قدیمی/);
 });
 
+test('supporter report falls back to the active session when the optional selector helper is absent', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const d = Store.get();
+    d.users = [{ id: 'report-admin', name: 'مدیر آزمون', pin: '2468', role: 'admin' }];
+    d.currentUserId = 'report-admin';
+    d.settings.requireLogin = false;
+    d.members = [{ id: 'report-member', name: 'عضو آزمون', phones: [], roles: [], group: 'عمومی' }];
+    d.sessions = { '1405-01-08': { 'report-member': { p1: 'absent', note: 'گزارش جلسه فعال' } } };
+    d._lastSession = '1405-01-08';
+    if (!(await Store.save())) throw new Error('test fixture could not be saved');
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    window.sessionSel = undefined;
+    if (typeof sessionSel !== 'undefined') throw new Error('sessionSel is still defined');
+    window.reportRoundToHami(1);
+  });
+  await expect(page.locator('#rndRep')).toBeVisible();
+  await expect(page.locator('#rndRep')).toHaveValue(/گزارش جلسه فعال/);
+});
+
 test('second-round supporter report uses only second-round status, time, and note', async ({
   page,
 }) => {

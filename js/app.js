@@ -216,7 +216,7 @@ function reportRoundToHami(ph) {
   } catch (e) {}
   if (!requirePerm('shareSupport', 'اجازه ارسال گزارش ندارید')) return;
   const d = Store.get();
-  const key = sessionSel() || curKey();
+  const key = (typeof sessionSel === 'function' ? sessionSel() : null) || d._lastSession || (typeof curKey === 'function' ? curKey() : null);
   if (!key) {
     toast('جلسه مشخص نیست');
     return;
