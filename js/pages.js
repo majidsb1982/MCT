@@ -26,7 +26,7 @@ const UI = {
 };
 
 function validSessionKey(key) {
-  if (typeof key !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return false;
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
   const { jy, jm, jd } = Jalali.fromKey(key);
   return (
     Number.isInteger(jy) && jy >= 1 && jy <= 9999 &&
