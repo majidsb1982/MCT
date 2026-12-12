@@ -2993,7 +2993,7 @@ async function hashPin(pin, salt, iterations = PIN_ITER) {
   try {
     const rounds = Number(iterations);
     if (!/^\\d{4}$/.test(String(pin)) || !/^[0-9a-f]{32}$/i.test(String(salt))) return null;
-    if (!Number.isSafeInteger(rounds) || rounds < LEGACY_PIN_ITER || rounds > PIN_ITER) return null;
+    if (!Number.isSafeInteger(rounds) || rounds < 1000 || rounds > PIN_ITER) return null;
     if (!globalThis.crypto || !globalThis.crypto.subtle || typeof TextEncoder !== 'function') return null;
     const key = await globalThis.crypto.subtle.importKey(
       'raw',
