@@ -987,7 +987,7 @@ function setDoneTab(v) {
   render();
 }
 window.setDoneTab = setDoneTab;
-function setSel(k) {
+async function setSel(k) {
   const d = Store.get(),
     previous = d._lastSession;
   if (k !== '' && !validSessionKey(k)) {
@@ -997,7 +997,7 @@ function setSel(k) {
   d._lastSession = k;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
