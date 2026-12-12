@@ -531,3 +531,13 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - روی head 55dfd74d77b812cde0cfd56e64961c06d5c9517b، Unit tests 67/67 موفق، Build موفق، Lint موفق، Validate موفق و Browser/Visual موفق شدند.
 - migration v25→v26 فقط metadata چرخهٔ عمر را به‌صورت افزایشی اضافه می‌کند؛ داده‌های حضور، شهریه، شناسه‌ها، نقش‌ها و هش رمز حفظ می‌شوند.
 - این نتیجه فقط گام migration از Task 2 را تأیید می‌کند. deactivate/restore، محافظت آخرین مدیر و rollback ذخیره هنوز انجام نشده‌اند؛ PR #80 به همین دلیل Draft باقی می‌ماند.
+
+
+### وضعیت headهای جاری — 2026-12-12، به‌روزرسانی نهایی این نوبت
+- PR #76: head 4f28097d17d200caeab2c24ddf2267cc80dd2ff4؛ تمام gateها سبز، از جمله Browser/Visual.
+- PR #80: head 55dfd74d77b812cde0cfd56e64961c06d5c9517b؛ Unit 67/67، Build، Lint، Validate و Browser/Visual همگی سبز. فقط migration افزایشی انجام شده؛ lifecycle operationها هنوز باقی‌اند.
+- PR #79: head اصلاح‌شده 83dbac503256b650b277baeb126e036499772da9؛ Unit، Lint و Validate سبز. اجرای Browser run 48949211389 در زمان ثبت هنوز در حال اجرا بود. اجرای قبلی head 0dc03911b7157e4de5793187931cedf0b6d671d5 به‌دلیل خطای navigation در تست شکست خورد، نه به‌علت رفتار محصول؛ تست به مسیر مستقیم تنظیمات اصلاح شد. RED مورد انتظار برای نبود checkbox هنوز تأیید نشده است.
+- PR #77: head سند  bd714fde6ec8c454ecd20946042cd03fc7a193ce؛ Unit، Build، Lint و Validate سبز؛ بدون merge.
+- PR #75: Browser/Visual همچنان failure روی head 49782c90e01f55cd7f18579f2c6cbea21ec5e870؛ 114 تست ناموفق گزارش شده است.
+- PR #78: Draft/test-only؛ آزمون لغو پاک‌سازی نشان می‌دهد API وجود ندارد. حذف دائمی عمداً پیاده‌سازی نشده و باید با آرشیو برگشت‌پذیر جایگزین شود.
+- هیچ PR ادغام نشده، main مستقیماً تغییر نکرده و داده واقعی دستکاری نشده است.
