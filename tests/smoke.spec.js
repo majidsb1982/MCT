@@ -173,15 +173,15 @@ test('user list supports selecting multiple users and clearing the selection', a
   await page.evaluate(() => window.go('settings'));
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
-  const selections = page.locator('#userList input[data-user-select]');
+  const selections = page.locator('#userList input.user-select-checkbox');
   await expect(selections).toHaveCount(3);
   await selections.nth(1).check();
   await selections.nth(2).check();
   await expect(page.locator('#userSelectionCount')).toHaveText('۲');
 
-  await page.locator('#userSelectAll').click();
+  await page.locator('#userSelectAll').check();
   await expect(page.locator('#userSelectionCount')).toHaveText('۳');
-  await page.locator('#userClearSelection').click();
+  await page.locator('#userBatchClear').click();
   await expect(page.locator('#userSelectionCount')).toHaveText('۰');
   await expect(selections).not.toBeChecked();
 });
