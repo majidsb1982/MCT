@@ -3481,7 +3481,7 @@ function applyFS() {
     { s: '13px', m: '15px', l: '17px' }[Store.get().settings.fs || 'm']
   );
 }
-function backup() {
+async function backup() {
   if (!requirePerm('backup', 'فقط مدیر می‌تواند پشتیبان بگیرد')) return;
   try {
     const snapshot = JSON.stringify(Store.get());
@@ -3499,7 +3499,7 @@ function backup() {
     );
     if (!ok) throw new Error('download failed');
     try {
-      markBackupDone();
+      await markBackupDone();
     } catch (e) {}
     try {
       logActivity('درخواست تهیه پشتیبان');
