@@ -25,6 +25,33 @@ const UI = {
   loading: false,
 };
 
+function validSessionKey(key) {
+  if (typeof key !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return false;
+  const { jy, jm, jd } = Jalali.fromKey(key);
+  return (
+    Number.isInteger(jy) && jy >= 1 && jy <= 9999 &&
+    Number.isInteger(jm) && jm >= 1 && jm <= 12 &&
+    Number.isInteger(jd) && jd >= 1 && jd <= Jalali.mLen(jy, jm)
+  );
+}
+function sessionSel() {
+  const key = Store.get()._lastSession;
+  return validSessionKey(key) ? key : '';
+}
+function curKey() {
+  const scheduled = nextClass();
+  if (scheduled && scheduled.date) {
+    const key = Jalali.toKey(scheduled.date);
+    if (validSessionKey(key)) return key;
+  }
+  return Jalali.toKey(Jalali.today());
+}
+function curFeeKey() {
+  const selected = document.getElementById('feeSessionSelect')?.value;
+  if (validSessionKey(selected)) return selected;
+  return sessionSel() || curKey();
+}
+
 /* ============ UX Enhancements: Skeleton & Empty States ============ */
 /* لودر beschreibt برای ایجاد احساس سرعت در بارگذاری لیست‌ها */
 function skeletonHTML(count = 5) {
