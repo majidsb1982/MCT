@@ -26,6 +26,25 @@ test('app shell loads without uncaught errors or missing local assets', async ({
   expect(failedLocalRequests, 'Local application resources should load successfully').toEqual([]);
 });
 
+test('session key helpers validate dates and resolve the selected session', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const data = Store.get();
+    data._lastSession = '1405-01-01';
+    const selected = sessionSel();
+    const valid = validSessionKey('1405-01-01');
+    const invalid = ['1405-13-01', '1405-01-32', '1405-1-01', 'invalid'].map(validSessionKey);
+    const current = curKey();
+    const fee = curFeeKey();
+    return { selected, valid, invalid, current, fee };
+  });
+  expect(result.selected).toBe('1405-01-01');
+  expect(result.valid).toBe(true);
+  expect(result.invalid).toEqual([false, false, false, false]);
+  expect(result.current).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(result.fee).toBe('1405-01-01');
+});
+
 test('desktop and mobile layouts fit the viewport without horizontal overflow', async ({
   page,
 }, testInfo) => {
