@@ -2948,7 +2948,7 @@ function addExtra() {
       document.getElementById('exD').value = Jalali.fmt(j);
     });
   document.getElementById('exCl').onclick = () => o.remove();
-  document.getElementById('exOk').onclick = () => {
+  document.getElementById('exOk').onclick = async () => {
     if (!key) {
       toast('⚠️ تاریخ را انتخاب کنید');
       return;
