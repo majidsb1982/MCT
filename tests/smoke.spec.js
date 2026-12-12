@@ -238,6 +238,36 @@ test('session pruning removes only fees tied to pruned sessions', async ({ page 
   expect(result.fees).not.toContain('1405-01-01');
 });
 
+
+test('session pruning cancellation preserves sessions and fee history', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const d = Store.get();
+    d.settings.maxSessions = 1;
+    d.sessions = {
+      '1405-01-01': { memberA: { p1: 'present' } },
+      '1405-01-02': { memberA: { p1: 'absent' } },
+    };
+    d.fees = {
+      '1405-01-01': { memberA: { paid: true } },
+      '1405-01-02': { memberA: { paid: false } },
+      '1399-01-01': { memberB: { paid: true } },
+    };
+    localStorage.setItem('mct:data', JSON.stringify(d));
+    location.reload();
+  });
+  page.on('dialog', dialog => dialog.dismiss());
+  await page.waitForFunction(() => typeof window.pruneSessions === 'function');
+  const removed = await page.evaluate(() => window.pruneSessions(1));
+  expect(removed).toBe(0);
+  const result = await page.evaluate(() => ({
+    sessions: Object.keys(Store.get().sessions).sort(),
+    fees: Object.keys(Store.get().fees).sort(),
+  }));
+  expect(result.sessions).toEqual(['1405-01-01', '1405-01-02']);
+  expect(result.fees).toEqual(['1399-01-01', '1405-01-01', '1405-01-02']);
+});
+
 test('attendance page uses a clear title without the redundant instruction banner', async ({
   page,
 }) => {
