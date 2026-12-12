@@ -780,7 +780,7 @@ function doneRow(m, key, cur, ph) {
     '</div>'
   );
 }
-function restoreAtt(key, mid, ph) {
+async function restoreAtt(key, mid, ph) {
   const d = Store.get(),
     cur = (d.sessions[key] || {})[mid];
   if (!cur) return;
@@ -797,7 +797,7 @@ function restoreAtt(key, mid, ph) {
   }
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -1013,7 +1013,7 @@ async function setSel(k) {
 window.setSel = setSel;
 
 /* ---- ثبت ورود ---- */
-function openEntry() {
+async function openEntry() {
   const d = Store.get(),
     nc = nextClass();
   if (!nc) {
@@ -1026,7 +1026,7 @@ function openEntry() {
     previousTimer = d.timer ? JSON.parse(JSON.stringify(d.timer)) : null;
   d._lastSession = Jalali.toKey(nc.date);
   if (!d.timer || d.timer.target !== target) d.timer = { target, fired: [] };
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previousLast === undefined) delete d._lastSession;
     else d._lastSession = previousLast;
     if (previousTimer) d.timer = previousTimer;
@@ -1103,7 +1103,7 @@ function renderEntry() {
   window._t && clearInterval(window._t);
   window._t = setInterval(tick, 1000);
   window._tick = tick;
-  function tick() {
+  async function tick() {
     const r = target - Date.now(),
       cd = $('#cd');
     if (!cd) return;
@@ -1120,7 +1120,7 @@ function renderEntry() {
     for (const th of times)
       if (r <= th * 6e4 && !(d2.timer.fired || []).includes(th) && r > th * 6e4 - 10 * 6e4) {
         d2.timer.fired = (d2.timer.fired || []).concat(th);
-        if (!saveStoreSafe())
+        if (!(await saveStoreSafe()))
           toast('⚠️ هشدار نمایش داده می‌شود، اما ثبت آن برای این نوبت ذخیره نشد');
         showBigAlert(th);
       }
@@ -1145,7 +1145,7 @@ function exitEntry() {
     render();
   }
 }
-function allPresent() {
+async function allPresent() {
   const d = Store.get(),
     key = d._lastSession || sessionSel();
   if (!key) {
@@ -1163,7 +1163,7 @@ function allPresent() {
       n++;
     }
   }
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (hadSession) d.sessions[key] = before;
     else delete d.sessions[key];
     renderEntry();
@@ -1401,7 +1401,7 @@ function setFeeTab(v) {
   UI.filter = '';
   render();
 }
-function feeStatus(key, mid, st) {
+async function feeStatus(key, mid, st) {
   const d = Store.get(),
     hadBucket = Object.prototype.hasOwnProperty.call(d.fees, key),
     hadRecord = hadBucket && Object.prototype.hasOwnProperty.call(d.fees[key], mid),
@@ -1420,7 +1420,7 @@ function feeStatus(key, mid, st) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -1440,7 +1440,7 @@ function feeStatus(key, mid, st) {
   if (d.members.length && d.members.every(m => (d.fees[key][m.id] || {}).paid))
     celebrate('🎉 شهریه این جلسه کامل شد!');
 }
-function restoreFee(key, mid) {
+async function restoreFee(key, mid) {
   const d = Store.get(),
     cur = (d.fees[key] || {})[mid];
   if (!cur) return;
@@ -1448,7 +1448,7 @@ function restoreFee(key, mid) {
   cur.fc = null;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -1547,7 +1547,7 @@ function hwEdit(id) {
       "</textarea><div class='row' style='margin-top:12px'><button class='btn p' style='flex:1' id='heOk'>💾 ذخیره</button><button class='btn ghost' id='heCl'>انصراف</button></div>"
   );
   document.getElementById('heCl').onclick = () => o.remove();
-  document.getElementById('heOk').onclick = () => {
+  document.getElementById('heOk').onclick = async () => {
     const t = document.getElementById('heT').value.trim();
     if (!t) {
       toast('⚠️ متن خالی است');
@@ -1555,7 +1555,7 @@ function hwEdit(id) {
     }
     const previous = hw.text;
     hw.text = t;
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       hw.text = previous;
       render();
       toast('⚠️ ویرایش ذخیره نشد؛ متن قبلی حفظ شد');
@@ -1702,7 +1702,7 @@ Pages.tasks = function (el) {
     '</div>';
   el.innerHTML = h;
 };
-function addTask() {
+async function addTask() {
   if (!requirePerm('edit', 'اجازه افزودن وظیفه ندارید')) return;
   const d = Store.get();
   const box = document.getElementById('tkTitle');
@@ -1723,7 +1723,7 @@ function addTask() {
   };
   d.tasks = d.tasks || [];
   d.tasks.push(t);
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks.pop();
     render();
     toast('⚠️ ذخیره وظیفه ناموفق بود');
@@ -1732,14 +1732,14 @@ function addTask() {
   render();
   toast('✅ وظیفه اضافه شد');
 }
-function delTask(id) {
+async function delTask(id) {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
   const i = d.tasks.findIndex(t => t.id === id);
   if (i < 0) return;
   const removed = d.tasks.splice(i, 1)[0];
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks.splice(i, 0, removed);
     render();
     toast('⚠️ حذف وظیفه ذخیره نشد');
@@ -1748,14 +1748,14 @@ function delTask(id) {
   render();
   toast('🗑 وظیفه حذف شد');
 }
-function toggleTaskDone(id) {
+async function toggleTaskDone(id) {
   const d = Store.get();
   d.tasks = d.tasks || [];
   const t = d.tasks.find(x => x.id === id);
   if (!t) return;
   const prev = t.done;
   t.done = !t.done;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     t.done = prev;
     render();
     toast('⚠️ ذخیره نشد؛ وضعیت قبلی حفظ شد');
@@ -1763,14 +1763,14 @@ function toggleTaskDone(id) {
   }
   render();
 }
-function setTaskAssignee(id, mid) {
+async function setTaskAssignee(id, mid) {
   const d = Store.get();
   d.tasks = d.tasks || [];
   const t = d.tasks.find(x => x.id === id);
   if (!t) return;
   const prev = t.mid;
   t.mid = mid || '';
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     t.mid = prev;
     render();
     toast('⚠️ ذخیره نشد؛ مسئول قبلی حفظ شد');
@@ -1778,7 +1778,7 @@ function setTaskAssignee(id, mid) {
   }
   render();
 }
-function autoSplitSessionTasks() {
+async function autoSplitSessionTasks() {
   if (!requirePerm('edit', 'اجازه تقسیم وظایف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
@@ -1802,7 +1802,7 @@ function autoSplitSessionTasks() {
     toast('• همه وظایف این جلسه مسئول دارند');
     return;
   }
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     snapshot.forEach(s => {
       const t = d.tasks.find(x => x.id === s.id);
       if (t) t.mid = s.mid;
@@ -1817,7 +1817,7 @@ function autoSplitSessionTasks() {
   render();
   toast('⚖ ' + Jalali.toFa(n) + ' وظیفه بین اعضا تقسیم شد');
 }
-function clearDoneTasks() {
+async function clearDoneTasks() {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
@@ -1829,7 +1829,7 @@ function clearDoneTasks() {
   }
   const prev = d.tasks;
   d.tasks = kept;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks = prev;
     render();
     toast('⚠️ ذخیره نشد؛ لیست قبلی حفظ شد');
@@ -2313,11 +2313,11 @@ Pages.settings = function (el) {
   if (outU) outU.onclick = () => logoutUser();
   const swL = document.getElementById('swLogin');
   if (swL)
-    swL.onclick = () => {
+    swL.onclick = async () => {
       const x = Store.get(),
         previous = x.settings.requireLogin;
       x.settings.requireLogin = !x.settings.requireLogin;
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (previous === undefined) delete x.settings.requireLogin;
         else x.settings.requireLogin = previous;
         render();
@@ -2329,11 +2329,11 @@ Pages.settings = function (el) {
     };
   const swC = document.getElementById('swConfirm');
   if (swC)
-    swC.onclick = () => {
+    swC.onclick = async () => {
       const x = Store.get(),
         previous = x.settings.quickConfirm;
       x.settings.quickConfirm = x.settings.quickConfirm === false;
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (previous === undefined) delete x.settings.quickConfirm;
         else x.settings.quickConfirm = previous;
         render();
@@ -2867,12 +2867,12 @@ function memberForm(id) {
       voice: o._voice,
       group: grp,
     };
-    const commitMember = () => {
+    const commitMember = async () => {
       const previous = m ? JSON.parse(JSON.stringify(m)) : null;
       const savedMember = m ? m : Object.assign({ id: Store.uid() }, obj);
       if (m) Object.assign(m, obj);
       else d.members.push(savedMember);
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (m) {
           for (const k of Object.keys(m)) delete m[k];
           Object.assign(m, previous);
@@ -2900,23 +2900,23 @@ function memberForm(id) {
     commitMember();
   };
 }
-function delMember(id) {
+async function delMember(id) {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   const i = d.members.findIndex(m => m.id === id);
   if (i < 0) return;
   const mm = d.members.splice(i, 1)[0];
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.members.splice(i, 0, mm);
     render();
     toast('⚠️ حذف عضو ذخیره نشد؛ اطلاعات عضو حفظ شد');
     return;
   }
   render();
-  toastUndo('🗑 ' + mm.name + ' حذف شد', () => {
+  toastUndo('🗑 ' + mm.name + ' حذف شد', async () => {
     const at = Math.min(i, d.members.length);
     d.members.splice(at, 0, mm);
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       const restored = d.members.indexOf(mm);
       if (restored >= 0) d.members.splice(restored, 1);
       render();
@@ -2967,7 +2967,7 @@ function addExtra() {
     }
     const added = { key, start, end };
     d.extra.push(added);
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       const at = d.extra.indexOf(added);
       if (at >= 0) d.extra.splice(at, 1);
       toast('⚠️ ذخیره جلسه ناموفق بود؛ تغییر ثبت نشد');
@@ -2979,12 +2979,12 @@ function addExtra() {
   };
 }
 function delExtra(i) {
-  confirm2('این جلسه حذف شود؟', () => {
+  confirm2('این جلسه حذف شود؟', async () => {
     const d = Store.get();
     d.extra = d.extra || [];
     if (i < 0 || i >= d.extra.length) return;
     const removed = d.extra.splice(i, 1)[0];
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       d.extra.splice(i, 0, removed);
       render();
       toast('⚠️ حذف جلسه ذخیره نشد؛ جلسه حفظ شد');
@@ -3002,7 +3002,7 @@ function toggleCallFilter() {
   UI.filter = '';
   render();
 }
-function setAtt(key, mid, ph, st) {
+async function setAtt(key, mid, ph, st) {
   const d = Store.get(),
     previousLast = d._lastSession;
   if (!key) {
@@ -3028,7 +3028,7 @@ function setAtt(key, mid, ph, st) {
   pushUndo({ type: 'att', key: key, mid: mid, prev: _prev, label: 'ثبت حضور' }, { silent: true });
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3050,7 +3050,7 @@ function setAtt(key, mid, ph, st) {
   if (cur[ph] && was !== cur[ph]) {
     const mm = d.members.find(m => m.id === mid);
     if (!mm) return;
-    toastUndo('📝 ' + mm.name + ': ' + ST.lbl[cur[ph]], () => {
+    toastUndo('📝 ' + mm.name + ': ' + ST.lbl[cur[ph]], async () => {
       const c = d.sessions[key][mid];
       if (!c) return;
       const before = JSON.parse(JSON.stringify(c)),
@@ -3061,7 +3061,7 @@ function setAtt(key, mid, ph, st) {
       delete c[ph === 'p1' ? 'a1' : 'a2'];
       let saved = false;
       try {
-        saved = saveStoreSafe();
+        saved = await saveStoreSafe();
       } catch (err) {
         saved = false;
       }
@@ -3203,7 +3203,7 @@ function feeReport() {
 }
 
 /* ---- شهریه: عملیات ---- */
-function togglePay(key, mid) {
+async function togglePay(key, mid) {
   const d = Store.get(),
     hadBucket = Object.prototype.hasOwnProperty.call(d.fees, key),
     hadRecord = hadBucket && Object.prototype.hasOwnProperty.call(d.fees[key], mid),
@@ -3222,7 +3222,7 @@ function togglePay(key, mid) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3242,7 +3242,7 @@ function togglePay(key, mid) {
   if (d.members.length && d.members.every(m => (d.fees[key][m.id] || {}).paid))
     celebrate('🎉 شهریه این جلسه کامل شد!');
 }
-function feeNote(key, mid, v) {
+async function feeNote(key, mid, v) {
   const d = Store.get(),
     cur = (d.fees[key] || {})[mid];
   if (!cur) {
@@ -3256,7 +3256,7 @@ function feeNote(key, mid, v) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3277,7 +3277,7 @@ function pickHWDate() {
     e._j = Jalali.toKey(j);
   });
 }
-function saveHW() {
+async function saveHW() {
   if (!requirePerm('edit', 'اجازه ثبت تکلیف ندارید')) return;
   const input = document.getElementById('hwText'),
     de = document.getElementById('hwDate');
@@ -3316,7 +3316,7 @@ function saveHW() {
   list.push(item);
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3331,7 +3331,7 @@ function saveHW() {
   render();
   toast('تکلیف این جلسه ذخیره شد');
 }
-function delHW(id) {
+async function delHW(id) {
   if (!requirePerm('delete', 'اجازه حذف تکلیف ندارید')) return;
   const d = Store.get();
   const i = d.homework.findIndex(h => h.id === id);
@@ -3339,7 +3339,7 @@ function delHW(id) {
   const hw = d.homework.splice(i, 1)[0];
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3350,11 +3350,11 @@ function delHW(id) {
     return;
   }
   render();
-  toastUndo('🗑 حذف شد', () => {
+  toastUndo('🗑 حذف شد', async () => {
     d.homework.splice(Math.min(i, d.homework.length), 0, hw);
     let restored = false;
     try {
-      restored = saveStoreSafe();
+      restored = await saveStoreSafe();
     } catch (err) {
       restored = false;
     }
@@ -3379,7 +3379,7 @@ function copyHW(id) {
 }
 
 /* ---- تنظیمات: عملیات ---- */
-function addClass() {
+async function addClass() {
   const d = Store.get();
   const startDate = $('#cDate') ? $('#cDate').dataset.iso || '' : '',
     endDate = $('#cEndDate') ? $('#cEndDate').dataset.iso || '' : '',
@@ -3398,7 +3398,7 @@ function addClass() {
     : +$('#cDow').value;
   const item = { dow, start, end, startDate, endDate };
   d.classes.push(item);
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     const at = d.classes.indexOf(item);
     if (at >= 0) d.classes.splice(at, 1);
     render();
@@ -3409,11 +3409,11 @@ function addClass() {
   toast('✅ کلاس اضافه شد');
 }
 function delClass(i) {
-  confirm2('این کلاس حذف شود؟', () => {
+  confirm2('این کلاس حذف شود؟', async () => {
     const d = Store.get();
     if (i < 0 || i >= d.classes.length) return;
     const removed = d.classes.splice(i, 1)[0];
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       d.classes.splice(i, 0, removed);
       render();
       toast('⚠️ حذف کلاس ذخیره نشد؛ کلاس حفظ شد');
@@ -3422,12 +3422,12 @@ function delClass(i) {
     render();
   });
 }
-function setColor(c) {
+async function setColor(c) {
   const d = Store.get(),
     previous = d.settings.color;
   if (previous === c) return;
   d.settings.color = c;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.color;
     else d.settings.color = previous;
     applyColor();
@@ -3437,11 +3437,11 @@ function setColor(c) {
   applyColor();
   render();
 }
-function toggleSound() {
+async function toggleSound() {
   const d = Store.get(),
     previous = d.settings.sound;
   d.settings.sound = !d.settings.sound;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.sound;
     else d.settings.sound = previous;
     toast('⚠️ تنظیم صدا ذخیره نشد؛ مقدار قبلی حفظ شد');
@@ -3472,12 +3472,12 @@ function applyColor() {
 function toggleTheme() {
   setTheme(theme() === 'light' ? 'dark' : 'light');
 }
-function setTheme(t) {
+async function setTheme(t) {
   const d = Store.get(),
     previous = d.settings.theme;
   if (previous === t) return;
   d.settings.theme = t;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.theme;
     else d.settings.theme = previous;
     applyTheme();
@@ -3487,12 +3487,12 @@ function setTheme(t) {
   applyTheme();
   render();
 }
-function setFS(f) {
+async function setFS(f) {
   const d = Store.get(),
     previous = d.settings.fs;
   if (previous === f) return;
   d.settings.fs = f;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.fs;
     else d.settings.fs = previous;
     applyFS();
@@ -3868,7 +3868,7 @@ function importMembersCSV(inp) {
         toast('ℹ️ عضو جدیدی برای افزودن پیدا نشد' + (skip ? '؛ نام‌های تکراری رد شدند' : ''));
         return;
       }
-      const commit = () => {
+      const commit = async () => {
         const hadGroups = Array.isArray(d.groups),
           oldGroups = hadGroups ? d.groups.slice() : null;
         const firstNew = d.members.length;
@@ -3879,7 +3879,7 @@ function importMembersCSV(inp) {
         d.members.push(...candidates);
         let saved = false;
         try {
-          saved = saveStoreSafe();
+          saved = await saveStoreSafe();
         } catch (e) {
           saved = false;
         }
