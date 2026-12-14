@@ -426,3 +426,12 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #75 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48952183370
 - PR #79 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48952073841
 - PR #80 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48949140634
+
+
+## ادامهٔ آزمون انتخاب گروهی — 2026-12-14 (پس از snapshot قبلی)
+
+- بررسی مستقیم job شکست‌خوردهٔ PR #79 (150561420590) نشان داد هر دو viewport دسکتاپ و موبایل در خط 173 از tests/smoke.spec.js روی کلیک دکمهٔ گروه people timeout می‌شوند؛ selector پیش از رسیدن به assertionهای انتخاب پیدا نشده است.
+- علت setup: تست با انتساب مستقیم route = settings و فراخوانی render() مسیر واقعی ناوبری را دور می‌زد.
+- اصلاح test-only در commit 9da28752fab44f225c3b9ad58c914e524460e4fc: استفاده از go(settings) و assertion قابل مشاهده بودن settingsHome پیش از کلیک گروه افراد. هیچ assertion انتخاب گروهی حذف یا تضعیف نشده و کد محصول تغییر نکرده است.
+- نتیجهٔ Browser/Visual روی commit جدید هنوز در انتظار است؛ تا مشاهدهٔ RED معتبر مربوط به کنترل‌های انتخاب، پیاده‌سازی UI آغاز نمی‌شود.
+- PR #82 در snapshot قبلی هر سه workflow مربوط به SHA 9b7e6d4985ff2a452afcda17e9b76a8e2057737c را با موفقیت گذرانده است: Unit، Lint و Validate.
