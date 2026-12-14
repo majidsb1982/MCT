@@ -435,3 +435,12 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - اصلاح test-only در commit 9da28752fab44f225c3b9ad58c914e524460e4fc: استفاده از go(settings) و assertion قابل مشاهده بودن settingsHome پیش از کلیک گروه افراد. هیچ assertion انتخاب گروهی حذف یا تضعیف نشده و کد محصول تغییر نکرده است.
 - نتیجهٔ Browser/Visual روی commit جدید هنوز در انتظار است؛ تا مشاهدهٔ RED معتبر مربوط به کنترل‌های انتخاب، پیاده‌سازی UI آغاز نمی‌شود.
 - PR #82 در snapshot قبلی هر سه workflow مربوط به SHA 9b7e6d4985ff2a452afcda17e9b76a8e2057737c را با موفقیت گذرانده است: Unit، Lint و Validate.
+
+
+## ممیزی موازی Browser در PR #75 — 2026-12-14
+
+- روی SHA `2e8bceefbafbd64d5e85d2533fb1142d6bdd0a21`، Unit، Lint و Validate موفق بودند اما Browser/Visual شکست خورد.
+- بررسی log job نشان داد یکی از شکست‌های قطعی در تست `session key helpers validate dates and resolve the selected session` بود: مقدار معتبر `1405-09-24` با regex اشتباه `/^\\d{4}-\\d{2}-\\d{2}$/` مقایسه شده بود؛ regex به‌جای ارقام، بک‌اسلش و حرف d را literal می‌خواست.
+- اصلاح test-only در commit `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1` روی شاخهٔ PR #75: regex به `/^\d{4}-\d{2}-\d{2}$/` اصلاح شد. هیچ assertion حذف نشده و کد محصول تغییر نکرده است.
+- این فقط یک علت مستقل از چندین شکست مرورگر است؛ job همان SHA شامل خطاهای دیگری از جمله عدم تطابق fixture/DOM و خطاهای reload است. تا بررسی هر مورد، PR #75 آمادهٔ ادغام نیست.
+- PR #76 و PR #80 در SHAهای ثبت‌شده، هر چهار workflow از جمله Browser/Visual را با موفقیت گذرانده‌اند؛ merge انجام نشده است.
