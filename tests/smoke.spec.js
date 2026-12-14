@@ -58,7 +58,7 @@ test('session key helpers validate dates and resolve the selected session', asyn
   expect(result.selected).toBe('1405-01-01');
   expect(result.valid).toBe(true);
   expect(result.invalid).toEqual([false, false, false, false]);
-  expect(result.current).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(result.current).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(result.fee).toBe('1405-01-01');
 });
 
