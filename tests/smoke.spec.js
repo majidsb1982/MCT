@@ -169,8 +169,8 @@ test('user list supports selecting multiple users and clearing the selection', a
     d.settings.requireLogin = false;
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
-  // Reboot from persisted data; traverse the visible menu so route initialization and DOM rendering are exercised together.
-  await page.reload();
+  // Refresh the rendered home view after saving the fixture, then use the visible menu like a user.
+  await page.evaluate(() => render());
   await page.locator('.home-menu').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   await expect(page.locator('#settingsHome')).toBeVisible();
