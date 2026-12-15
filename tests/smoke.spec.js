@@ -1967,6 +1967,7 @@ test('login must not succeed when asynchronous persistence fails', async ({ page
     const data = Store.get();
     data.settings.requireLogin = true;
     data.currentUserId = null;
+    // Simulate storage rejection without persisting or replacing the fixture.
     const originalSave = Store.save;
     Store.save = async () => false;
     try {
@@ -2034,4 +2035,82 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.focusMode).toBe(false);
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
+});
+
+
+
+test('user lifecycle operations roll back in-memory state when persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = false;
+    data.users = [
+      { id: 'rollback-admin', name: 'مدیر بازگشت', role: 'admin', status: 'active' },
+      { id: 'rollback-follow', name: 'پیگیر بازگشت', role: 'follow', status: 'active' },
+    ];
+    data.currentUserId = 'rollback-admin';
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') {
+      return { available: false };
+    }
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      const deactivateResult = await deactivateUser('rollback-follow', 'rollback-admin');
+      const afterDeactivate = Store.get().users.find(user => user.id === 'rollback-follow');
+      afterDeactivate.status = 'inactive';
+      afterDeactivate.deactivatedAt = 'prior-timestamp';
+      afterDeactivate.deactivatedBy = 'prior-actor';
+      const restoreResult = await restoreUser('rollback-follow', 'rollback-admin');
+      const afterRestore = Store.get().users.find(user => user.id === 'rollback-follow');
+      return {
+        available: true,
+        deactivateResult,
+        deactivateRolledBack: afterDeactivate.status === 'active' && !afterDeactivate.deactivatedAt,
+        restoreResult,
+        restoreRolledBack: afterRestore.status === 'inactive' &&
+          afterRestore.deactivatedAt === 'prior-timestamp' &&
+          afterRestore.deactivatedBy === 'prior-actor',
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.deactivateResult).toBe(false);
+  expect(result.deactivateRolledBack).toBe(true);
+  expect(result.restoreResult).toBe(false);
+  expect(result.restoreRolledBack).toBe(true);
+});
+
+test('user lifecycle deactivation is soft, blocks the final admin, and restores the same identity', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const d = Store.get();
+    d.settings.requireLogin = false;
+    d.users = [
+      { id: 'life-admin', name: 'مدیر چرخه', role: 'admin', status: 'active' },
+      { id: 'life-follow', name: 'پیگیر چرخه', role: 'follow', status: 'active' },
+    ];
+    d.currentUserId = 'life-admin';
+    await Store.save();
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') return { available: false };
+    const blocked = await deactivateUser('life-admin', 'life-admin');
+    const deactivated = await deactivateUser('life-follow', 'life-admin');
+    const afterDeactivate = Store.get().users.find(u => u.id === 'life-follow');
+    const retained = !!afterDeactivate && afterDeactivate.status === 'inactive';
+    const restored = await restoreUser('life-follow', 'life-admin');
+    const afterRestore = Store.get().users.find(u => u.id === 'life-follow');
+    return {
+      available: true, blocked, deactivated,
+      retained,
+      restored,
+      sameIdentity: afterRestore?.id === 'life-follow' && afterRestore?.role === 'follow' && afterRestore?.status === 'active',
+    };
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.blocked).toBe(false);
+  expect(result.deactivated).toBe(true);
+  expect(result.retained).toBe(true);
+  expect(result.restored).toBe(true);
+  expect(result.sameIdentity).toBe(true);
 });
