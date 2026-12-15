@@ -2462,7 +2462,7 @@ function currentUser() {
   const d = Store.get();
   if (!d.users || !d.users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin' };
   if (d.currentUserId) {
-    const u = d.users.find(x => x.id === d.currentUserId);
+    const u = d.users.find(x => x.id === d.currentUserId && x.status !== 'inactive');
     if (u) return u;
   }
   // if login not required, default first admin or first user
@@ -2480,6 +2480,70 @@ function requirePerm(perm, msg) {
   if (can(perm)) return true;
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
+}
+
+function countActiveAdministrators(data) {
+  const users = data && Array.isArray(data.users) ? data.users : [];
+  return users.filter(user => user && user.role === 'admin' && user.status !== 'inactive').length;
+}
+
+function lifecycleActor(data, actorId) {
+  if (!actorId || !data || !Array.isArray(data.users)) return null;
+  const actor = data.users.find(user => user && user.id === actorId);
+  const signedIn = currentUser();
+  if (!actor || actor.status === 'inactive' || actor.role !== 'admin' || !signedIn || signedIn.id !== actorId) return null;
+  return actor;
+}
+
+async function deactivateUser(userId, actorId) {
+  const data = Store.get();
+  const actor = lifecycleActor(data, actorId);
+  if (!actor || !userId || userId === actorId) return false;
+  const target = data.users.find(user => user && user.id === userId);
+  if (!target || target.status === 'inactive') return false;
+  if (target.role === 'admin' && countActiveAdministrators(data) <= 1) return false;
+
+  const previous = Object.assign({}, target);
+  target.status = 'inactive';
+  target.deactivatedAt = new Date().toISOString();
+  target.deactivatedBy = actorId;
+  let saved = false;
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    return false;
+  }
+  return true;
+}
+
+async function restoreUser(userId, actorId) {
+  const data = Store.get();
+  const actor = lifecycleActor(data, actorId);
+  if (!actor || !userId) return false;
+  const target = data.users.find(user => user && user.id === userId);
+  if (!target || target.status !== 'inactive') return false;
+
+  const previous = Object.assign({}, target);
+  target.status = 'active';
+  target.deactivatedAt = null;
+  target.deactivatedBy = null;
+  let saved = false;
+  try {
+    saved = (await Store.save()) !== false;
+  } catch (error) {
+    saved = false;
+  }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    return false;
+  }
+  return true;
 }
 async function logoutUser() {
   const d = Store.get(),
@@ -2519,8 +2583,8 @@ function recordPinFail(userId) {
 async function loginUser(userId, pin) {
   const d = Store.get();
   const u = d.users.find(x => x.id === userId);
-  if (!u) {
-    toast('کاربر یافت نشد');
+  if (!u || u.status === 'inactive') {
+    toast('کاربر یافت نشد یا غیرفعال است');
     return false;
   }
   const wait = pinLockSeconds(userId);
