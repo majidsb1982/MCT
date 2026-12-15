@@ -271,25 +271,31 @@ test('a signed-in non-admin cannot impersonate a different persisted administrat
     { id: 'support', name: 'حامی واردشده', role: 'support', status: 'active' },
     { id: 'follow-1', name: 'پیگیر یک', role: 'follow', status: 'active' },
     { id: 'follow-2', name: 'پیگیر دو', role: 'follow', status: 'active' },
+    { id: 'inactive-follow', name: 'پیگیر غیرفعال', role: 'follow', status: 'inactive' },
   ], 'support');
 
   const result = await page.evaluate(async () => {
     const impersonatedAdmin = Store.get().users.find(user => user.id === 'admin');
     const direct = await deactivateUser('follow-1', impersonatedAdmin);
     const batch = await applyUserBatchAction(['follow-2'], 'deactivate', {}, impersonatedAdmin);
+    const restore = await restoreUser('inactive-follow', impersonatedAdmin);
     const users = Store.get().users;
     return {
       signedIn: currentUser()?.id,
       direct,
       batch,
+      restore,
       directTarget: users.find(user => user.id === 'follow-1').status,
       batchTarget: users.find(user => user.id === 'follow-2').status,
+      restoreTarget: users.find(user => user.id === 'inactive-follow').status,
     };
   });
 
   expect(result.signedIn).toBe('support');
   expect(result.direct).toBe(false);
   expect(result.batch.success).toBe(0);
+  expect(result.restore).toBe(false);
   expect(result.directTarget).toBe('active');
   expect(result.batchTarget).toBe('active');
+  expect(result.restoreTarget).toBe('inactive');
 });
