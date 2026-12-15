@@ -169,10 +169,10 @@ test('user list supports selecting multiple users and clearing the selection', a
     d.settings.requireLogin = false;
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
-  // Reboot the app after disabling the seeded login requirement so the home route is rendered.
+  // Reboot from the persisted fixture, then enter the real settings route directly.
   await page.reload();
-  await page.locator('.home-menu').click();
-  await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
+  await page.evaluate(() => go('settings'));
+  await expect(page.locator('#settingsHome')).toBeVisible();
   await expect(page.locator('#settingsHome')).toBeVisible();
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
