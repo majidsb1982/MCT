@@ -1,6 +1,6 @@
 # سند مرجع ادامه و توسعه MCT
 
-> آخرین بازبینی: 2026-12-05  
+> آخرین بازبینی: 2026-12-14
 > این سند نقطهٔ شروع ادامهٔ کار در گفت‌وگوها و نشست‌های بعدی است. وضعیت «انجام‌شده»، «در حال بررسی» و «برنامه‌ریزی‌شده» عمداً از هم جدا شده‌اند تا قابلیت پیشنهادی با قابلیت پیاده‌سازی‌شده اشتباه نشود.
 
 ## 1) هدف محصول و اصول قطعی
@@ -397,3 +397,118 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - اجرای مجدد همان job: آزمون جدید سبز شد؛ 23 آزمون موفق و 3 آزمون bulk قدیمی همچنان شکست خوردند. این سه مورد همان مشکل navigation در base قدیمی PR #48 هستند، نه regression مربوط به sanitizer. بنابراین PR #68 هنوز سبز کامل نیست.
 - برای شاخهٔ مستقل PR #51، علت دقیق نیز تأیید شد: تست‌ها فقط `Pages.settings()` را صدا می‌زدند و route واقعی settings را باز نمی‌کردند. اصلاح تست‌ها در commit `0eb833cae4cd919dfbf05b2ddd05f74a796bd940` ثبت شد و اجرای تازهٔ CI در جریان است.
 - PR #55 روی base ممیزی، آزمون سریع permission را با موفقیت گذرانده؛ Browser/Visual کامل آن هنوز در جریان است.
+
+
+## بازبینی واقعی وضعیت — 2026-12-14
+
+### مبنای بازبینی
+- شاخهٔ پیش‌فرض: `main`؛ SHA مشاهده‌شده: `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e`.
+- این بازبینی فقط وضعیت GitHub و workflowهای ثبت‌شده را گزارش می‌کند؛ هیچ ادغام یا انتشار انجام نشده است.
+
+### وضعیت PRهای مرتبط
+- **PR #79** (`test/user-selection-toolbar`، SHA `5929fd551de06fc16be16d140e2fdcfcfe7edf5b`): Unit، Lint و Validate موفق؛ Browser/Visual ناموفق. اصلاح navigation قبلی کافی نبوده و RED معتبر مربوط به انتخاب گروهی هنوز تأیید نشده است. آخرین خطای قابل مشاهده در job فقط مرحلهٔ Playwright است؛ برای تشخیص assertion دقیق باید گزارش HTML/trace همان اجرا بررسی شود.
+- **PR #80** (`test/user-lifecycle-v26-migration`، SHA `55dfd74d77b812cde0cfd56e64961c06d5c9517b`): چهار check ثبت‌شده شامل Browser، Unit، Lint و Validate همگی موفق‌اند. این نتیجه به معنی ادغام نیست؛ PR همچنان باز و Draft است.
+- **PR #81** (`docs/continuation-ci-2026-12-13`): Unit، Lint و Validate موفق؛ در snapshot بررسی‌شده Browser check برای این SHA ثبت نشده بود. PR باز و Draft است.
+- **PR #75** (`fix/await-remaining-app-saves`، SHA `2e8bceefbafbd64d5e85d2533fb1142d6bdd0a21`): Unit، Lint و Validate موفق؛ Browser/Visual ناموفق. تا بررسی گزارش مرورگر، ادغام آن متوقف بماند.
+- PRهای دیگر باز شامل زنجیره‌های قدیمی و PRهای وابسته‌اند؛ پیش از هر ادغام، base/head و ترتیب وابستگی هر کدام باید جداگانه بررسی شود. هیچ PR در این نوبت merge نشده است.
+
+### تصمیم TDD و گام بعد
+1. PR #79 را هنوز وارد پیاده‌سازی قابلیت انتخاب گروهی نکنید؛ ابتدا گزارش Playwright شکست‌خورده را از run `48952073841` (job `150561420590`) استخراج کنید و محل دقیق timeout/assertion را مشخص کنید.
+2. تست باید مسیر واقعی settings را طی کند و قبل از production code، روی head تازه یک شکست رفتاری مشخص برای نبود کنترل‌های انتخاب ثبت کند. تست‌های موجود حذف یا تضعیف نشوند.
+3. چون PR #80 همهٔ gateهای مشاهده‌شده را سبز دارد، می‌توان آن را برای بازبینی انسانی آماده دانست؛ ادغام همچنان فقط با تصمیم انسانی و پس از بررسی diff/وابستگی‌ها مجاز است.
+4. کار مستقل این نوبت فقط مستندسازی وضعیت بود؛ هیچ کد محصولی، دادهٔ واقعی کاربر یا تنظیم workflow تغییر نکرد.
+5. نتیجهٔ اجرای سریع و کامل محلی در این محیط در دسترس نبود؛ فقط checkهای GitHub فوق قابل تأییدند. سبز بودن Unit/Lint جایگزین Browser/Visual نیست.
+
+### پیوندهای شواهد
+- PR #79: https://github.com/majidsb1982/MCT/pull/79
+- PR #80: https://github.com/majidsb1982/MCT/pull/80
+- PR #81: https://github.com/majidsb1982/MCT/pull/81
+- PR #75 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48952183370
+- PR #79 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48952073841
+- PR #80 Browser/Visual: https://github.com/majidsb1982/MCT/actions/runs/48949140634
+
+
+## ادامهٔ آزمون انتخاب گروهی — 2026-12-14 (پس از snapshot قبلی)
+
+- بررسی مستقیم job شکست‌خوردهٔ PR #79 (150561420590) نشان داد هر دو viewport دسکتاپ و موبایل در خط 173 از tests/smoke.spec.js روی کلیک دکمهٔ گروه people timeout می‌شوند؛ selector پیش از رسیدن به assertionهای انتخاب پیدا نشده است.
+- علت setup: تست با انتساب مستقیم route = settings و فراخوانی render() مسیر واقعی ناوبری را دور می‌زد.
+- اصلاح test-only در commit 9da28752fab44f225c3b9ad58c914e524460e4fc: استفاده از go(settings) و assertion قابل مشاهده بودن settingsHome پیش از کلیک گروه افراد. هیچ assertion انتخاب گروهی حذف یا تضعیف نشده و کد محصول تغییر نکرده است.
+- نتیجهٔ Browser/Visual روی commit جدید هنوز در انتظار است؛ تا مشاهدهٔ RED معتبر مربوط به کنترل‌های انتخاب، پیاده‌سازی UI آغاز نمی‌شود.
+- PR #82 در snapshot قبلی هر سه workflow مربوط به SHA 9b7e6d4985ff2a452afcda17e9b76a8e2057737c را با موفقیت گذرانده است: Unit، Lint و Validate.
+
+
+## ممیزی موازی Browser در PR #75 — 2026-12-14
+
+- روی SHA `2e8bceefbafbd64d5e85d2533fb1142d6bdd0a21`، Unit، Lint و Validate موفق بودند اما Browser/Visual شکست خورد.
+- بررسی log job نشان داد یکی از شکست‌های قطعی در تست `session key helpers validate dates and resolve the selected session` بود: مقدار معتبر `1405-09-24` با regex اشتباه `/^\\d{4}-\\d{2}-\\d{2}$/` مقایسه شده بود؛ regex به‌جای ارقام، بک‌اسلش و حرف d را literal می‌خواست.
+- اصلاح test-only در commit `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1` روی شاخهٔ PR #75: regex به `/^\d{4}-\d{2}-\d{2}$/` اصلاح شد. هیچ assertion حذف نشده و کد محصول تغییر نکرده است.
+- این فقط یک علت مستقل از چندین شکست مرورگر است؛ job همان SHA شامل خطاهای دیگری از جمله عدم تطابق fixture/DOM و خطاهای reload است. تا بررسی هر مورد، PR #75 آمادهٔ ادغام نیست.
+- PR #76 و PR #80 در SHAهای ثبت‌شده، هر چهار workflow از جمله Browser/Visual را با موفقیت گذرانده‌اند؛ merge انجام نشده است.
+
+
+## ادامهٔ واقعی در 2026-12-14 — اصلاح تست انتخاب گروهی
+
+### PR #79
+- آخرین SHA پیش از اصلاح: `9da28752fab44f225c3b9ad58c914e524460e4fc`؛ Unit، Lint و Validate موفق، اما Browser/Visual شکست خورد.
+- بررسی لاگ Browser نشان داد شکست پیش از رسیدن به assertion انتخاب رخ می‌دهد: `#settingsHome` پیدا نمی‌شود. علت: تست مستقیماً `go('settings')` را صدا می‌زد؛ این مسیر در harness فعلی، صفحهٔ هاب تنظیمات را از مسیر واقعی UI ایجاد نمی‌کرد.
+- تست به مسیر ناوبری کاربر واقعی اصلاح شد: بازکردن `.home-menu`، انتخاب دکمهٔ «تنظیمات برنامه»، سپس assert روی `#settingsHome` و ورود به گروه `people`.
+- commit جدید: `920ee039f30c26e572a025498f8a7d9034dd4433` روی `test/user-selection-toolbar`. Unit و Validate در حال صف هستند؛ اجرای Browser/Visual روی این SHA هنوز در snapshot مشاهده نشده است. پس از عبور setup، نتیجهٔ assertionهای انتخاب مشخص می‌کند آیا RED رفتاری مورد انتظار داریم.
+- کد محصول تغییر نکرده؛ هیچ تستی حذف یا تضعیف نشده است.
+
+### PR #75
+- روی SHA `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`، Unit، Lint و Validate موفق اما Browser/Visual ناموفق است.
+- شکست‌ها مستقل و متعددند: selectorهای فرم عضو و مرتب‌سازی در موبایل، stub ذخیره‌سازی که به‌جای `false` مقدار `{}` برمی‌گرداند، ناسازگاری دادهٔ backup، reload با `ERR_FAILED` و چند شکست UI/fixture دیگر. این PR تا دسته‌بندی و اصلاح جداگانهٔ هر علت، آمادهٔ ادغام نیست.
+
+### PR #82 و مبنای مخزن
+- `main` در بررسی فعلی روی `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e` است.
+- روی SHA `536ddbc345648367458dd343af2816b922affe7d` در PR #82، Unit، Lint و Validate هر سه موفق‌اند؛ این PR مستندات است و Browser workflow برای آن تعریف/اجرا نشده است.
+- PRهای #79، #75 و #82 همچنان باز هستند؛ merge یا تغییر مستقیم روی main انجام نشده است.
+
+
+## ادامهٔ واقعی — 2026-12-14 (پس از بررسی runهای جدید)
+
+### PR #79 — اصلاح setup تست انتخاب گروهی
+- head قبلی: `920ee039f30c26e572a025498f8a7d9034dd4433`.
+- Browser/Visual run `49259398911` شکست خورد؛ هر دو viewport روی `.home-menu` timeout شدند، پیش از رسیدن به assertion انتخاب.
+- علت setup: تست بعد از `page.goto('/')` شرط ورود پیش‌فرض را با `requireLogin=false` تغییر می‌داد، اما صفحه را reload نمی‌کرد؛ بنابراین route اولیهٔ ورود باقی می‌ماند و منوی خانه render نمی‌شد.
+- اصلاح test-only در commit `7ecd9e606cb415989768e62f4c7f15c59e2b6ea6`: پس از ذخیرهٔ fixture، برنامه reload می‌شود و سپس مسیر واقعی خانه → بخش‌های بیشتر → تنظیمات → کاربران طی می‌شود. هیچ assertion انتخابی حذف یا تضعیف نشده و کد محصول تغییر نکرده است.
+- در لحظهٔ ثبت این گزارش، run تازه‌ای برای SHA جدید هنوز در Actions ظاهر نشده؛ نتیجهٔ اصلاح و RED مربوط به نبود کنترل‌های انتخاب هنوز تأیید نشده است.
+
+### PR #75 — دامنهٔ شکست Browser
+- head بررسی‌شده: `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`.
+- Unit، Lint و Validate موفق؛ Browser/Visual ناموفق. job گزارش‌شده 130 passed، 88 failed و 1 flaky داشت.
+- شکست‌ها صرفاً به regex تاریخ محدود نیستند: خطاهای storage rollback با تفاوت خروجی مورد انتظار، backup import fixture، `page.reload: net::ERR_FAILED`، `Store is not defined` پس از خطای بارگذاری، selectorهای فرم/وظایف/حضور و ناسازگاری تعداد عناصر UI دیده شده‌اند.
+- PR #75 برای اصلاح یک‌به‌یک شکست‌ها نیازمند triage است؛ هیچ تستی حذف یا ضعیف نشود. در این نوبت کد PR #75 تغییر نکرد.
+
+### وضعیت مبنا
+- `main` همچنان `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e` است.
+- PR #80 و #76 در آخرین بررسی باز و mergeable بودند؛ این وضعیت به‌تنهایی مجوز ادغام نیست. هیچ PR ادغام نشده است.
+
+
+## اجرای خودکار — 2026-12-15
+
+### وضعیت واقعی هنگام شروع
+- `main`: `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e`؛ هیچ commit مستقیمی روی main ثبت نشد.
+- PR #79، شاخه `test/user-selection-toolbar`، head `7ecd9e606cb415989768e62f4c7f15c59e2b6ea6`: Unit، Lint و Validate موفق؛ Browser/Visual ناموفق.
+- لاگ Browser برای PR #79 نشان داد تست انتخاب گروهی در خط 174 هنگام کلیک روی `.home-menu` در هر دو مرورگر desktop/mobile timeout می‌شود؛ تست focus-mode در همان job هر دو مرورگر موفق است. بنابراین هنوز RED مربوط به نبود کنترل انتخاب ثبت نشده است.
+- اصلاح test-only در commit `200edcc46703f3cd7b582e7939b596dd29755abf`: پس از reload، تست مستقیماً با `go('settings')` وارد مسیر واقعی تنظیمات می‌شود و سپس گروه کاربران را باز می‌کند. این تغییر فقط setup تست است؛ assertionهای انتخاب حفظ شده‌اند. نتیجهٔ workflow این SHA باید جداگانه بررسی شود.
+- PR #82، head `982651c565bb929f026264262c118df904d60c26`: Unit، Lint و Validate موفق؛ PR مستنداتی است و browser workflow برای آن تعریف/اجرا نشده است.
+- PR #75، head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit، Lint و Validate موفق؛ Browser/Visual ناموفق. اجرای قبلی 130 passed، 88 failed و 1 flaky داشت. خطاها شامل mobile home height، فرم‌های عضو، storage rollback/import، reload/network failures، وظایف/حضور و selectorهای صفحه‌اند؛ صرفاً یک regex تاریخ نیستند.
+- PR #80، head `55dfd74d77b812cde0cfd56e64961c06d5c9517b` و PR #78، head `a9a6a62958fed6a974a11515ebf6e2d649f840c2` باز و mergeable گزارش شدند؛ وضعیت کامل gateهایشان باید از workflowهای همان SHA تعیین شود.
+
+### تصمیم مرحله‌ای
+- PR #79 همچنان Draft و test-only می‌ماند تا آزمون واقعاً به کنترل‌های انتخاب برسد و RED محصول را ثبت کند؛ پیش از آن پیاده‌سازی شروع نمی‌شود.
+- PR #75 برای triage مستقل شکست‌های واقعی browser باز می‌ماند؛ هیچ assertion یا تستی حذف/تضعیف نمی‌شود.
+- PRهای #80/#78 و دیگر شاخه‌های مستقل بدون merge ادامه می‌یابند؛ وابستگی Task 2 به migration و lifecycle باید حفظ شود.
+- هیچ PR در این اجرا merge نشده و دادهٔ واقعی کاربران تغییر نکرده است.
+
+
+### ادامهٔ اجرایی — PR #83 و اصلاح مجدد PR #79 (2026-12-15)
+
+- PR #79: پس از بررسی log، علت واقعی failure دقیقاً timeout روی `.home-menu` در خط تست انتخاب بود؛ تست قبل از بازشدن مسیر تنظیمات متوقف می‌شد. در commit `200edcc46703f3cd7b582e7939b596dd29755abf` setup به reload و سپس `go('settings')` تغییر کرد؛ assertionهای انتخاب دست‌نخورده‌اند. روی SHA جدید، Unit/Lint/Validate موفق و Browser/Visual در حال اجراست. هنوز RED محصول تأیید نشده.
+- PR #83: شاخهٔ مستقل `test/user-lifecycle-operations-2026-12-15` ابتدا از head PR #80 ساخته شد و سپس base آن به `test/user-lifecycle-v26-migration` تغییر یافت تا وابستگی schema v26 صریح بماند. دو commit تست‌محور: `a9e4b1d0f4fdc6f0b0068a493a9d753c3f998d4d` و `7b8f5a4abc81f667a10085e98da11cf10b622718`.
+- PR #83 آزمون مرورگری برای غیرفعال‌سازی نرم، جلوگیری از غیرفعال‌سازی آخرین مدیر فعال، بازیابی همان شناسه/نقش را اضافه می‌کند. در کد فعلی `deactivateUser` و `restoreUser` وجود ندارند؛ انتظار RED ثبت‌شده است، اما workflow مربوط به SHA هنوز در Actions ظاهر نشده بود. هیچ کد production در این مرحله تغییر نکرده است.
+- PR #80: برای SHA `55dfd74d77b812cde0cfd56e64961c06d5c9517b` هر چهار gate (Unit، Lint، Validate، Browser/Visual) موفق‌اند؛ PR هنوز باز است و به‌صورت خودکار merge نمی‌شود.
+- PR #78: برای SHA `a9a6a62958fed6a974a11515ebf6e2d649f840c2` هر چهار gate موفق‌اند؛ PR همچنان باز است.
+- PR #75: Browser/Visual همچنان failure است؛ Unit/Lint/Validate موفق‌اند. این شاخه تا triage مستقل شکست‌های واقعی باز می‌ماند.
+- وضعیت mergeable بودن PRها ممکن است پس از تغییر base یا تکمیل workflow تغییر کند؛ پیش از هر مرحله دوباره از GitHub خوانده شود. در این اجرا merge یا انتشار انجام نشد.
