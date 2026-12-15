@@ -2466,7 +2466,7 @@ function currentUser() {
     if (u) return u;
   }
   // if login not required, default first admin or first user
-  if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin') || d.users[0];
+  if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin' && x.status !== 'inactive') || d.users.find(x => x.status !== 'inactive') || null;
   return null;
 }
 function can(perm) {
