@@ -1967,6 +1967,7 @@ test('login must not succeed when asynchronous persistence fails', async ({ page
     const data = Store.get();
     data.settings.requireLogin = true;
     data.currentUserId = null;
+    // Simulate storage rejection without persisting or replacing the fixture.
     const originalSave = Store.save;
     Store.save = async () => false;
     try {
