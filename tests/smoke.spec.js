@@ -2035,3 +2035,36 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
 });
+
+
+test('user lifecycle deactivation is soft, blocks the final admin, and restores the same identity', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const d = Store.get();
+    d.settings.requireLogin = false;
+    d.users = [
+      { id: 'life-admin', name: 'مدیر چرخه', role: 'admin', status: 'active' },
+      { id: 'life-follow', name: 'پیگیر چرخه', role: 'follow', status: 'active' },
+    ];
+    d.currentUserId = 'life-admin';
+    await Store.save();
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') return { available: false };
+    const blocked = await deactivateUser('life-admin', 'life-admin');
+    const deactivated = await deactivateUser('life-follow', 'life-admin');
+    const afterDeactivate = Store.get().users.find(u => u.id === 'life-follow');
+    const restored = await restoreUser('life-follow', 'life-admin');
+    const afterRestore = Store.get().users.find(u => u.id === 'life-follow');
+    return {
+      available: true, blocked, deactivated,
+      retained: !!afterDeactivate && afterDeactivate.status === 'inactive',
+      restored,
+      sameIdentity: afterRestore?.id === 'life-follow' && afterRestore?.role === 'follow' && afterRestore?.status === 'active',
+    };
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.blocked).toBe(false);
+  expect(result.deactivated).toBe(true);
+  expect(result.retained).toBe(true);
+  expect(result.restored).toBe(true);
+  expect(result.sameIdentity).toBe(true);
+});
