@@ -501,3 +501,14 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #75 برای triage مستقل شکست‌های واقعی browser باز می‌ماند؛ هیچ assertion یا تستی حذف/تضعیف نمی‌شود.
 - PRهای #80/#78 و دیگر شاخه‌های مستقل بدون merge ادامه می‌یابند؛ وابستگی Task 2 به migration و lifecycle باید حفظ شود.
 - هیچ PR در این اجرا merge نشده و دادهٔ واقعی کاربران تغییر نکرده است.
+
+
+### ادامهٔ اجرایی — PR #83 و اصلاح مجدد PR #79 (2026-12-15)
+
+- PR #79: پس از بررسی log، علت واقعی failure دقیقاً timeout روی `.home-menu` در خط تست انتخاب بود؛ تست قبل از بازشدن مسیر تنظیمات متوقف می‌شد. در commit `200edcc46703f3cd7b582e7939b596dd29755abf` setup به reload و سپس `go('settings')` تغییر کرد؛ assertionهای انتخاب دست‌نخورده‌اند. روی SHA جدید، Unit/Lint/Validate موفق و Browser/Visual در حال اجراست. هنوز RED محصول تأیید نشده.
+- PR #83: شاخهٔ مستقل `test/user-lifecycle-operations-2026-12-15` ابتدا از head PR #80 ساخته شد و سپس base آن به `test/user-lifecycle-v26-migration` تغییر یافت تا وابستگی schema v26 صریح بماند. دو commit تست‌محور: `a9e4b1d0f4fdc6f0b0068a493a9d753c3f998d4d` و `7b8f5a4abc81f667a10085e98da11cf10b622718`.
+- PR #83 آزمون مرورگری برای غیرفعال‌سازی نرم، جلوگیری از غیرفعال‌سازی آخرین مدیر فعال، بازیابی همان شناسه/نقش را اضافه می‌کند. در کد فعلی `deactivateUser` و `restoreUser` وجود ندارند؛ انتظار RED ثبت‌شده است، اما workflow مربوط به SHA هنوز در Actions ظاهر نشده بود. هیچ کد production در این مرحله تغییر نکرده است.
+- PR #80: برای SHA `55dfd74d77b812cde0cfd56e64961c06d5c9517b` هر چهار gate (Unit، Lint، Validate، Browser/Visual) موفق‌اند؛ PR هنوز باز است و به‌صورت خودکار merge نمی‌شود.
+- PR #78: برای SHA `a9a6a62958fed6a974a11515ebf6e2d649f840c2` هر چهار gate موفق‌اند؛ PR همچنان باز است.
+- PR #75: Browser/Visual همچنان failure است؛ Unit/Lint/Validate موفق‌اند. این شاخه تا triage مستقل شکست‌های واقعی باز می‌ماند.
+- وضعیت mergeable بودن PRها ممکن است پس از تغییر base یا تکمیل workflow تغییر کند؛ پیش از هر مرحله دوباره از GitHub خوانده شود. در این اجرا merge یا انتشار انجام نشد.
