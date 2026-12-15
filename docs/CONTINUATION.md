@@ -516,3 +516,12 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 3. PR #75 را تا نتیجهٔ Browser/Visual پیگیری کن؛ به دلیل گستردگی تغییرات، merge فقط پس از موفقیت کامل gateها و بازبینی diff.
 4. Task 3 را در PR #75 دوباره پیاده‌سازی نکن؛ آن PR شامل bulk user management و audit است. اول gateهای همان PR و regressions مستقل را تعیین تکلیف کن.
 5. هیچ تستی حذف یا تضعیف نشود؛ هیچ PR خودکار merge نشود؛ دادهٔ واقعی کاربران دستکاری نشود.
+
+### نتیجهٔ اجرای تازه — 2026-12-15
+- **PR #84** روی head `051fa3b4768144117fe58c0bfc0cc88093b7ba89`: Unit، Lint، Validate و Browser/Visual همگی موفق‌اند؛ Browser job `152719721997` در Desktop و Mobile موفق شد. تست rollback و lifecycle روی این head سبز است.
+- **PR #83** روی head `f4bb43babe0db4e49f517ff4a8355e73b01e54b8`: Unit/Lint/Validate موفق؛ Browser در assertion دسترسی به `deactivateUser/restoreUser` شکست خورد (Desktop و Mobile). این RED مورد انتظار است، چون این شاخه فقط تست است و implementation در main وجود ندارد.
+- **PR #85** روی head `57667be2c4bff263aaabb3d369113f694f88c23d`: Unit/Lint/Validate موفق؛ Browser run `49594324685` در حال اجراست. خطای قبلی `.home-menu` پس از reload با re-render کردن fixture اصلاح شد؛ منتظر نتیجهٔ آزمون انتخاب هستیم.
+- **PR #75** روی head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit/Lint/Validate و permission regression موفق؛ Browser/Visual run `49253989294` هنوز در حال اجراست. لاگ job فعال هنوز قابل دریافت نیست.
+- بازبینی مستقیم PR #75 تأیید کرد که این شاخه علاوه بر bulk user management، lifecycle، rollback و admin audit را نیز دارد. عملیات lifecycle آن actor را از کاربر ثبت‌شدهٔ پایدار resolve می‌کند و رویداد ممیزی را همراه mutation ذخیره می‌کند؛ این نسخه از implementation مستقل PR #84 کامل‌تر است.
+- PR #80 همچنان هر چهار gate را روی head فعلی پاس کرده است. PR #86 نیز برای تغییرات مستنداتی، CI جدید Unit/Lint/Validate را در حال اجرا دارد.
+- هیچ PR ادغام نشده است. با وجود سبز شدن PR #84، به‌دلیل هم‌پوشانی آن با پیاده‌سازی جامع‌تر PR #75، هیچ ادغام خودکاری انجام نمی‌شود؛ ابتدا نتیجه و diff شاخهٔ یکپارچه باید بررسی شود.
