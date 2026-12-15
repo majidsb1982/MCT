@@ -2037,6 +2037,50 @@ test('focus mode setting rolls back and reports failure when async persistence f
 });
 
 
+
+test('user lifecycle operations roll back in-memory state when persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = false;
+    data.users = [
+      { id: 'rollback-admin', name: 'مدیر بازگشت', role: 'admin', status: 'active' },
+      { id: 'rollback-follow', name: 'پیگیر بازگشت', role: 'follow', status: 'active' },
+    ];
+    data.currentUserId = 'rollback-admin';
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') {
+      return { available: false };
+    }
+    const originalSave = Store.save;
+    Store.save = async () => false;
+    try {
+      const deactivateResult = await deactivateUser('rollback-follow', 'rollback-admin');
+      const afterDeactivate = Store.get().users.find(user => user.id === 'rollback-follow');
+      afterDeactivate.status = 'inactive';
+      afterDeactivate.deactivatedAt = 'prior-timestamp';
+      afterDeactivate.deactivatedBy = 'prior-actor';
+      const restoreResult = await restoreUser('rollback-follow', 'rollback-admin');
+      const afterRestore = Store.get().users.find(user => user.id === 'rollback-follow');
+      return {
+        available: true,
+        deactivateResult,
+        deactivateRolledBack: afterDeactivate.status === 'active' && !afterDeactivate.deactivatedAt,
+        restoreResult,
+        restoreRolledBack: afterRestore.status === 'inactive' &&
+          afterRestore.deactivatedAt === 'prior-timestamp' &&
+          afterRestore.deactivatedBy === 'prior-actor',
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.deactivateResult).toBe(false);
+  expect(result.deactivateRolledBack).toBe(true);
+  expect(result.restoreResult).toBe(false);
+  expect(result.restoreRolledBack).toBe(true);
+});
+
 test('user lifecycle deactivation is soft, blocks the final admin, and restores the same identity', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
