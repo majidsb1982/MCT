@@ -539,3 +539,10 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - setup در commit `f51aef7d9cf9701b7dd6d09f640c28c5340e6160` به route settings همراه با render صریح تغییر کرد؛ هیچ assertion مربوط به انتخاب حذف نشده است.
 - Unit، Lint و Validate روی این head موفق‌اند؛ Browser/Visual run `49595121779` هنوز در حال اجراست.
 - تا وقتی اجرای تازه از navigation عبور نکند، شکست قابلیت انتخاب کاربران را RED محصول محسوب نکن.
+
+### نتیجهٔ RED و اصلاح هویت مدیر در PR #75
+- روی head `a34d20ae409269c8d7a8eb02ea4a0cdbfd5f37a5`، Permission regression واقعاً اجرا شد: 26 passed و تست جدید جعل هویت در Desktop شکست خورد؛ مقدار مورد انتظار `false` بود اما عملیات مستقیم `true` برگرداند. این RED رفتاری قطعی است.
+- علت: `getPersistedAdministrator()` فقط وجود actor در داده و داشتن مجوز settings را بررسی می‌کرد؛ تطبیق actor با `currentUser()` انجام نمی‌شد. عملیات مستقیم deactivate/restore نیز همین مسیر را دور می‌زدند.
+- اصلاح در commit `0264ee0e74588330866c91ee5b00491a7f6c2d9e`: actor باید همان حساب واردشده باشد؛ مدیر از دادهٔ پایدار دوباره resolve و فعال‌بودن او بررسی می‌شود. عملیات deactivate/restore نیز از همین helper استفاده می‌کنند.
+- تست گسترش یافت تا جعل هویت در deactivate، restore و bulk action را پوشش دهد؛ commit تست `bb9468ce59b480081cb43d34bfe592c6aa0a7457`.
+- Unit/Lint/Validate برای head تازه در صف اجرا هستند؛ نتیجهٔ GREEN هنوز ثبت نشده است. Browser و permission regression تازه باید همین تست‌ها را دوباره اجرا کنند.
