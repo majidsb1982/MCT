@@ -161,9 +161,9 @@ test('user list supports selecting multiple users and clearing the selection', a
   await page.evaluate(async () => {
     const d = Store.get();
     d.users = [
-      { id: 'bulk-admin', name: 'مدیر انتخاب', role: 'admin' },
-      { id: 'bulk-support', name: 'حامی انتخاب', role: 'support' },
-      { id: 'bulk-follow', name: 'پیگیر انتخاب', role: 'follow' },
+      { id: 'bulk-admin', name: 'مدیر انتخاب', role: 'admin', status: 'active' },
+      { id: 'bulk-support', name: 'حامی انتخاب', role: 'support', status: 'active' },
+      { id: 'bulk-follow', name: 'پیگیر انتخاب', role: 'follow', status: 'active' },
     ];
     d.currentUserId = 'bulk-admin';
     d.settings.requireLogin = false;
