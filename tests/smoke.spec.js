@@ -2097,11 +2097,12 @@ test('user lifecycle deactivation is soft, blocks the final admin, and restores 
     const blocked = await deactivateUser('life-admin', 'life-admin');
     const deactivated = await deactivateUser('life-follow', 'life-admin');
     const afterDeactivate = Store.get().users.find(u => u.id === 'life-follow');
+    const retained = !!afterDeactivate && afterDeactivate.status === 'inactive';
     const restored = await restoreUser('life-follow', 'life-admin');
     const afterRestore = Store.get().users.find(u => u.id === 'life-follow');
     return {
       available: true, blocked, deactivated,
-      retained: !!afterDeactivate && afterDeactivate.status === 'inactive',
+      retained,
       restored,
       sameIdentity: afterRestore?.id === 'life-follow' && afterRestore?.role === 'follow' && afterRestore?.status === 'active',
     };
