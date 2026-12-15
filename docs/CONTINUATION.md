@@ -533,3 +533,9 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - Permission regression job پیش از اجرای تست‌ها متوقف شد: نصب Chromium به‌علت پاسخ `403 Forbidden` از مخزن `packages.microsoft.com` و خطای apt با کد 100 شکست خورد. این نتیجه RED رفتاری محسوب نمی‌شود.
 - Browser/Visual کامل روی همین commit در حال اجراست؛ هنوز نتیجهٔ تست جعل هویت قابل ادعا نیست.
 - اجرای قبلی Browser/Visual روی head پیشین PR #75 با commit جدید لغو شد؛ در لاگ آن پیش از لغو تعداد زیادی تست desktop/mobile علامت fail خوردند، اما چون job قبل از گزارش نهایی لغو شد، خطاهای قطعی و تعداد نهایی شکست‌ها مشخص نیست. باید نتیجهٔ اجرای کامل روی head تازه ملاک قرار گیرد.
+
+### اصلاح مجدد navigation تست انتخاب — 2026-12-15
+- Browser روی commit `57667be2c4bff263aaabb3d369113f694f88c23d` همچنان پیش از assertionهای انتخاب، روی `.home-menu` timeout شد؛ re-render صفحه به‌تنهایی منو را در fixture این تست ایجاد نکرد.
+- setup در commit `f51aef7d9cf9701b7dd6d09f640c28c5340e6160` به route settings همراه با render صریح تغییر کرد؛ هیچ assertion مربوط به انتخاب حذف نشده است.
+- Unit، Lint و Validate روی این head موفق‌اند؛ Browser/Visual run `49595121779` هنوز در حال اجراست.
+- تا وقتی اجرای تازه از navigation عبور نکند، شکست قابلیت انتخاب کاربران را RED محصول محسوب نکن.
