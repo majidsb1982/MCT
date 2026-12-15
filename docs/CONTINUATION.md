@@ -464,3 +464,23 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - نتیجهٔ Browser PR #75 را پس از تکمیل دریافت و لاگ همان job را تحلیل کن.
 - برای PR #84، پس از ظاهرشدن workflowها، Unit/Lint/Browser را کامل بررسی کن؛ در صورت نبود workflow، تنظیمات trigger را شناسایی کن و از دور زدن required checks خودداری کن.
 - PR #85 را نیز تا اجرای واقعی Browser دنبال کن.
+
+
+## ادامهٔ پیگیری — 2026-12-15 (چرخهٔ CI و TDD)
+
+### اصلاح trigger و اجرای دوبارهٔ gateها
+- فایل workflow مرورگر `.github/workflows/playwright.yml` بررسی شد: برای رویداد `pull_request` فقط PRهایی را می‌پذیرد که مقصدشان `main` باشد و یکی از مسیرهای `index.html`، `css/**`، `js/**`، `sw.js`، `tests/**`، package files یا config تست تغییر کرده باشد. به همین علت PRهای فرزند #84 و #85 با base قبلی، Browser workflow نداشتند.
+- PR #84 و #85 به base `main` تغییر داده شدند؛ هر دو همچنان Draft و ادغام‌نشده‌اند.
+- PR #84 اکنون شامل تغییر lifecycle در `js/app.js` و تست Browser چرخهٔ عمر است. آزمون اضافهٔ rollback برای رد شدن ذخیره در deactivate/restore نیز در commit `75b1b9050713eb1c5506bdb5b2bd9795bce7866f` ثبت شد.
+- روی head فعلی PR #84، Unit، Lint و Validate موفق‌اند؛ Browser run `49593666194` هنوز در حال اجراست.
+- PR #85 به commit `61b1b2e77f1bbb4a67fab11cfaba4b5e0a4be44a` به‌روزرسانی شد تا دلیل استفاده از navigation واقعی در تست روشن باشد. Unit، Lint و Validate موفق‌اند؛ Browser run `49593539340` در حال اجراست.
+- PR #83 نیز به base `main` تغییر داده شد و تست rollback در commit `f962056142e0c00c6a52c179bbedebe082e33eb8` اضافه شد؛ تا زمان ثبت این یادداشت، workflow run برای head آن در API دیده نشد. تست rollback به شاخهٔ اجرایی PR #84 نیز منتقل شده تا در همان PR با implementation بررسی شود.
+- PR #86: Unit، Lint و Validate روی head `d2a85a7692dadeea7992c93b39a831b73dc1c801` موفق‌اند؛ PR فقط مستندات است و Browser برای آن لازم نیست.
+- PR #75: Unit، Lint و Validate موفق؛ Browser run `49253989294` و job `152711598985` هنوز در حالت in_progress گزارش می‌شوند. گام اجرای Playwright آغاز شده اما نتیجه/لاگ نهایی قابل دریافت نیست؛ آن را موفق فرض نکن.
+
+### شواهد و گام بعد
+1. دلیل نبود Browser workflow در PRهای فرزند از trigger و base branch مشخص شد؛ baseهای PR #84 و #85 اصلاح شدند.
+2. تست rollback ذخیره برای deactivate و restore اضافه شد؛ نتیجهٔ نهایی آن به Browser PR #84 وابسته است.
+3. تست انتخاب چند کاربر در PR #85 هنوز در مرحلهٔ Browser است. پس از پایان، failureهای رفتاری (در صورت وجود) باید از setup جدا شوند.
+4. طبق Task 3 در برنامه، ادامهٔ کار پس از ثبت RED باید شامل preview، تأیید صریح، اجرای کنترل‌شدهٔ عملیات گروهی، مجوز مدیر، نتیجهٔ جداگانهٔ هر هدف و UI موبایل با هدف لمسی حداقل 44px باشد؛ فعلاً این قابلیت‌ها پیاده‌سازی نشده‌اند.
+5. هیچ تستی حذف یا تضعیف نشده؛ هیچ PR ادغام نشده، main مستقیم تغییر نکرده و دادهٔ واقعی کاربران دستکاری نشده است.
