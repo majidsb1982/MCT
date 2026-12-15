@@ -483,3 +483,21 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 ### وضعیت مبنا
 - `main` همچنان `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e` است.
 - PR #80 و #76 در آخرین بررسی باز و mergeable بودند؛ این وضعیت به‌تنهایی مجوز ادغام نیست. هیچ PR ادغام نشده است.
+
+
+## اجرای خودکار — 2026-12-15
+
+### وضعیت واقعی هنگام شروع
+- `main`: `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e`؛ هیچ commit مستقیمی روی main ثبت نشد.
+- PR #79، شاخه `test/user-selection-toolbar`، head `7ecd9e606cb415989768e62f4c7f15c59e2b6ea6`: Unit، Lint و Validate موفق؛ Browser/Visual ناموفق.
+- لاگ Browser برای PR #79 نشان داد تست انتخاب گروهی در خط 174 هنگام کلیک روی `.home-menu` در هر دو مرورگر desktop/mobile timeout می‌شود؛ تست focus-mode در همان job هر دو مرورگر موفق است. بنابراین هنوز RED مربوط به نبود کنترل انتخاب ثبت نشده است.
+- اصلاح test-only در commit `200edcc46703f3cd7b582e7939b596dd29755abf`: پس از reload، تست مستقیماً با `go('settings')` وارد مسیر واقعی تنظیمات می‌شود و سپس گروه کاربران را باز می‌کند. این تغییر فقط setup تست است؛ assertionهای انتخاب حفظ شده‌اند. نتیجهٔ workflow این SHA باید جداگانه بررسی شود.
+- PR #82، head `982651c565bb929f026264262c118df904d60c26`: Unit، Lint و Validate موفق؛ PR مستنداتی است و browser workflow برای آن تعریف/اجرا نشده است.
+- PR #75، head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit، Lint و Validate موفق؛ Browser/Visual ناموفق. اجرای قبلی 130 passed، 88 failed و 1 flaky داشت. خطاها شامل mobile home height، فرم‌های عضو، storage rollback/import، reload/network failures، وظایف/حضور و selectorهای صفحه‌اند؛ صرفاً یک regex تاریخ نیستند.
+- PR #80، head `55dfd74d77b812cde0cfd56e64961c06d5c9517b` و PR #78، head `a9a6a62958fed6a974a11515ebf6e2d649f840c2` باز و mergeable گزارش شدند؛ وضعیت کامل gateهایشان باید از workflowهای همان SHA تعیین شود.
+
+### تصمیم مرحله‌ای
+- PR #79 همچنان Draft و test-only می‌ماند تا آزمون واقعاً به کنترل‌های انتخاب برسد و RED محصول را ثبت کند؛ پیش از آن پیاده‌سازی شروع نمی‌شود.
+- PR #75 برای triage مستقل شکست‌های واقعی browser باز می‌ماند؛ هیچ assertion یا تستی حذف/تضعیف نمی‌شود.
+- PRهای #80/#78 و دیگر شاخه‌های مستقل بدون merge ادامه می‌یابند؛ وابستگی Task 2 به migration و lifecycle باید حفظ شود.
+- هیچ PR در این اجرا merge نشده و دادهٔ واقعی کاربران تغییر نکرده است.
