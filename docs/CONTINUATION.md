@@ -546,3 +546,11 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - اصلاح در commit `0264ee0e74588330866c91ee5b00491a7f6c2d9e`: actor باید همان حساب واردشده باشد؛ مدیر از دادهٔ پایدار دوباره resolve و فعال‌بودن او بررسی می‌شود. عملیات deactivate/restore نیز از همین helper استفاده می‌کنند.
 - تست گسترش یافت تا جعل هویت در deactivate، restore و bulk action را پوشش دهد؛ commit تست `bb9468ce59b480081cb43d34bfe592c6aa0a7457`.
 - Unit/Lint/Validate برای head تازه در صف اجرا هستند؛ نتیجهٔ GREEN هنوز ثبت نشده است. Browser و permission regression تازه باید همین تست‌ها را دوباره اجرا کنند.
+
+### تأیید اصلاح جعل هویت و آخرین CI — 2026-12-15
+- **PR #75** head `bb9468ce59b480081cb43d34bfe592c6aa0a7457`: Unit، Lint و Validate موفق؛ Permission regression موفق. تست جعل هویت در deactivate، restore و bulk سبز است. در همین اجرای focused یک تست audit بار اول fail و در retry موفق شد؛ باید flakiness آن زیر نظر بماند. Browser/Visual کامل run `49595418559` هنوز در حال اجراست.
+- اجرای focused پیش از این روی head `a34d20a`، RED مورد انتظار را ثبت کرده بود: actor جعلیِ مدیر، عملیات مستقیم را موفق می‌کرد. اصلاح در `0264ee0e74588330866c91ee5b00491a7f6c2d9e` و گسترش تست restore در `bb9468ce59b480081cb43d34bfe592c6aa0a7457` ثبت شد.
+- **PR #85** head `ec3b0cb59a604b633825a7f03a66b91a37b637d6`: fixture کاربران اکنون status فعال دارد؛ Unit، Lint و Validate موفق‌اند؛ Browser/Visual run `49595632326` در حال اجراست.
+- **PR #86** head `373a63e9e748b82e1fe7c56bcf69fb099c40ea84`: Unit، Lint و Validate موفق‌اند.
+- PR #84 همچنان روی head `051fa3b4768144117fe58c0bfc0cc88093b7ba89` هر چهار gate را پاس کرده است.
+- هیچ PR ادغام نشده و هیچ تغییری مستقیم روی main انجام نشده است.
