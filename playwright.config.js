@@ -3,12 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.js",
-  fullyParallel: false,
+  // Each test receives an isolated browser context and localStorage; parallel workers shorten feedback without sharing test state.
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 3 : undefined,
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
-  grep: /focus mode setting rolls back and reports failure when async persistence fails/,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   use: {

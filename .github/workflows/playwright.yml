@@ -2,18 +2,9 @@ name: MCT Browser and Visual Checks
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "ci/**"]
+    branches: [main, "feature/**", "fix/**", "feat/**"]
   pull_request:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'css/**'
-      - 'js/**'
-      - 'sw.js'
-      - 'tests/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
+    branches: [main, "feat/**"]
   workflow_dispatch:
 
 permissions:
@@ -24,10 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browser-tests:
-    name: Desktop and mobile browser checks
+  permissions-regression:
+    name: Permission regression (fast)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,11 +26,31 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+      - name: Install locked test dependencies
+        run: npm ci
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run focused permission regression
+        run: npx playwright test tests/permissions.spec.js tests/user-lifecycle.spec.js tests/user-bulk.spec.js tests/admin-audit.spec.js --project=desktop-chromium
+
+  browser-tests:
+    name: Desktop and mobile browser checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
       - name: Set up Python static server
         run: python3 --version
-      - name: Install test dependencies
-        run: npm install
-      - name: Install Playwright browser
+      - name: Install locked test dependencies
+        run: npm ci
+      - name: Install Chromium and OS dependencies
         run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile Playwright tests
         run: npm run test

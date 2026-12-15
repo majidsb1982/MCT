@@ -25,6 +25,33 @@ const UI = {
   loading: false,
 };
 
+function validSessionKey(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const { jy, jm, jd } = Jalali.fromKey(key);
+  return (
+    Number.isInteger(jy) && jy >= 1 && jy <= 9999 &&
+    Number.isInteger(jm) && jm >= 1 && jm <= 12 &&
+    Number.isInteger(jd) && jd >= 1 && jd <= Jalali.mLen(jy, jm)
+  );
+}
+function sessionSel() {
+  const key = Store.get()._lastSession;
+  return validSessionKey(key) ? key : '';
+}
+function curKey() {
+  const scheduled = nextClass();
+  if (scheduled && scheduled.date) {
+    const key = Jalali.toKey(scheduled.date);
+    if (validSessionKey(key)) return key;
+  }
+  return Jalali.toKey(Jalali.today());
+}
+function curFeeKey() {
+  const selected = document.getElementById('feeSessionSelect')?.value;
+  if (validSessionKey(selected)) return selected;
+  return sessionSel() || curKey();
+}
+
 /* ============ UX Enhancements: Skeleton & Empty States ============ */
 /* لودر beschreibt برای ایجاد احساس سرعت در بارگذاری لیست‌ها */
 function skeletonHTML(count = 5) {
@@ -753,7 +780,7 @@ function doneRow(m, key, cur, ph) {
     '</div>'
   );
 }
-function restoreAtt(key, mid, ph) {
+async function restoreAtt(key, mid, ph) {
   const d = Store.get(),
     cur = (d.sessions[key] || {})[mid];
   if (!cur) return;
@@ -770,7 +797,7 @@ function restoreAtt(key, mid, ph) {
   }
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -960,7 +987,7 @@ function setDoneTab(v) {
   render();
 }
 window.setDoneTab = setDoneTab;
-function setSel(k) {
+async function setSel(k) {
   const d = Store.get(),
     previous = d._lastSession;
   if (k !== '' && !validSessionKey(k)) {
@@ -970,7 +997,7 @@ function setSel(k) {
   d._lastSession = k;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -986,7 +1013,7 @@ function setSel(k) {
 window.setSel = setSel;
 
 /* ---- ثبت ورود ---- */
-function openEntry() {
+async function openEntry() {
   const d = Store.get(),
     nc = nextClass();
   if (!nc) {
@@ -999,7 +1026,7 @@ function openEntry() {
     previousTimer = d.timer ? JSON.parse(JSON.stringify(d.timer)) : null;
   d._lastSession = Jalali.toKey(nc.date);
   if (!d.timer || d.timer.target !== target) d.timer = { target, fired: [] };
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previousLast === undefined) delete d._lastSession;
     else d._lastSession = previousLast;
     if (previousTimer) d.timer = previousTimer;
@@ -1076,7 +1103,7 @@ function renderEntry() {
   window._t && clearInterval(window._t);
   window._t = setInterval(tick, 1000);
   window._tick = tick;
-  function tick() {
+  async function tick() {
     const r = target - Date.now(),
       cd = $('#cd');
     if (!cd) return;
@@ -1093,7 +1120,7 @@ function renderEntry() {
     for (const th of times)
       if (r <= th * 6e4 && !(d2.timer.fired || []).includes(th) && r > th * 6e4 - 10 * 6e4) {
         d2.timer.fired = (d2.timer.fired || []).concat(th);
-        if (!saveStoreSafe())
+        if (!(await saveStoreSafe()))
           toast('⚠️ هشدار نمایش داده می‌شود، اما ثبت آن برای این نوبت ذخیره نشد');
         showBigAlert(th);
       }
@@ -1118,7 +1145,7 @@ function exitEntry() {
     render();
   }
 }
-function allPresent() {
+async function allPresent() {
   const d = Store.get(),
     key = d._lastSession || sessionSel();
   if (!key) {
@@ -1136,7 +1163,7 @@ function allPresent() {
       n++;
     }
   }
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (hadSession) d.sessions[key] = before;
     else delete d.sessions[key];
     renderEntry();
@@ -1374,7 +1401,7 @@ function setFeeTab(v) {
   UI.filter = '';
   render();
 }
-function feeStatus(key, mid, st) {
+async function feeStatus(key, mid, st) {
   const d = Store.get(),
     hadBucket = Object.prototype.hasOwnProperty.call(d.fees, key),
     hadRecord = hadBucket && Object.prototype.hasOwnProperty.call(d.fees[key], mid),
@@ -1393,7 +1420,7 @@ function feeStatus(key, mid, st) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -1413,7 +1440,7 @@ function feeStatus(key, mid, st) {
   if (d.members.length && d.members.every(m => (d.fees[key][m.id] || {}).paid))
     celebrate('🎉 شهریه این جلسه کامل شد!');
 }
-function restoreFee(key, mid) {
+async function restoreFee(key, mid) {
   const d = Store.get(),
     cur = (d.fees[key] || {})[mid];
   if (!cur) return;
@@ -1421,7 +1448,7 @@ function restoreFee(key, mid) {
   cur.fc = null;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -1520,7 +1547,7 @@ function hwEdit(id) {
       "</textarea><div class='row' style='margin-top:12px'><button class='btn p' style='flex:1' id='heOk'>💾 ذخیره</button><button class='btn ghost' id='heCl'>انصراف</button></div>"
   );
   document.getElementById('heCl').onclick = () => o.remove();
-  document.getElementById('heOk').onclick = () => {
+  document.getElementById('heOk').onclick = async () => {
     const t = document.getElementById('heT').value.trim();
     if (!t) {
       toast('⚠️ متن خالی است');
@@ -1528,7 +1555,7 @@ function hwEdit(id) {
     }
     const previous = hw.text;
     hw.text = t;
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       hw.text = previous;
       render();
       toast('⚠️ ویرایش ذخیره نشد؛ متن قبلی حفظ شد');
@@ -1675,7 +1702,7 @@ Pages.tasks = function (el) {
     '</div>';
   el.innerHTML = h;
 };
-function addTask() {
+async function addTask() {
   if (!requirePerm('edit', 'اجازه افزودن وظیفه ندارید')) return;
   const d = Store.get();
   const box = document.getElementById('tkTitle');
@@ -1696,7 +1723,7 @@ function addTask() {
   };
   d.tasks = d.tasks || [];
   d.tasks.push(t);
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks.pop();
     render();
     toast('⚠️ ذخیره وظیفه ناموفق بود');
@@ -1705,14 +1732,14 @@ function addTask() {
   render();
   toast('✅ وظیفه اضافه شد');
 }
-function delTask(id) {
+async function delTask(id) {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
   const i = d.tasks.findIndex(t => t.id === id);
   if (i < 0) return;
   const removed = d.tasks.splice(i, 1)[0];
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks.splice(i, 0, removed);
     render();
     toast('⚠️ حذف وظیفه ذخیره نشد');
@@ -1721,14 +1748,14 @@ function delTask(id) {
   render();
   toast('🗑 وظیفه حذف شد');
 }
-function toggleTaskDone(id) {
+async function toggleTaskDone(id) {
   const d = Store.get();
   d.tasks = d.tasks || [];
   const t = d.tasks.find(x => x.id === id);
   if (!t) return;
   const prev = t.done;
   t.done = !t.done;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     t.done = prev;
     render();
     toast('⚠️ ذخیره نشد؛ وضعیت قبلی حفظ شد');
@@ -1736,14 +1763,14 @@ function toggleTaskDone(id) {
   }
   render();
 }
-function setTaskAssignee(id, mid) {
+async function setTaskAssignee(id, mid) {
   const d = Store.get();
   d.tasks = d.tasks || [];
   const t = d.tasks.find(x => x.id === id);
   if (!t) return;
   const prev = t.mid;
   t.mid = mid || '';
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     t.mid = prev;
     render();
     toast('⚠️ ذخیره نشد؛ مسئول قبلی حفظ شد');
@@ -1751,7 +1778,7 @@ function setTaskAssignee(id, mid) {
   }
   render();
 }
-function autoSplitSessionTasks() {
+async function autoSplitSessionTasks() {
   if (!requirePerm('edit', 'اجازه تقسیم وظایف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
@@ -1775,7 +1802,7 @@ function autoSplitSessionTasks() {
     toast('• همه وظایف این جلسه مسئول دارند');
     return;
   }
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     snapshot.forEach(s => {
       const t = d.tasks.find(x => x.id === s.id);
       if (t) t.mid = s.mid;
@@ -1790,7 +1817,7 @@ function autoSplitSessionTasks() {
   render();
   toast('⚖ ' + Jalali.toFa(n) + ' وظیفه بین اعضا تقسیم شد');
 }
-function clearDoneTasks() {
+async function clearDoneTasks() {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   d.tasks = d.tasks || [];
@@ -1802,7 +1829,7 @@ function clearDoneTasks() {
   }
   const prev = d.tasks;
   d.tasks = kept;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.tasks = prev;
     render();
     toast('⚠️ ذخیره نشد؛ لیست قبلی حفظ شد');
@@ -1992,7 +2019,16 @@ Pages.settings = function (el) {
     (st.requireLogin ? 'on' : '') +
     '" id="swLogin"></button></div><div class="toggle-row"><span>تأیید قبل از کارهای مهم</span><button type="button" class="sw ' +
     (st.quickConfirm !== false ? 'on' : '') +
-    '" id="swConfirm"></button></div><div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    '" id="swConfirm"></button></div>' +
+    (can('settings')
+      ? '<div class="user-bulk-controls"><label for="userFilter">نمایش کاربران</label><select id="userFilter" class="user-filter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label class="user-select-all-label"><input type="checkbox" id="userSelectAll"> انتخاب همهٔ موارد قابل مشاهده</label><div id="userBatchBar" class="user-batch-bar" hidden><span id="userBatchCount">۰ انتخاب</span><select id="userBatchCapability" aria-label="قابلیت موردنظر">' +
+          Object.keys(ROLE_PERMS.admin).map(permission => '<option value="' + esc(permission) + '">' + esc(permission) + '</option>').join('') +
+          '</select><button type="button" class="btn sm d" id="userBatchDeactivate">غیرفعال‌سازی</button><button type="button" class="btn sm p" id="userBatchRestore">بازیابی</button><button type="button" class="btn sm ghost" id="userBatchGrant">اعطای مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchRevoke">لغو مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchClear">پاک‌کردن انتخاب</button></div></div>'
+      : '') +
+    '<div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    (currentUser() && currentUser().role === 'admin' && currentUser().status !== 'inactive'
+      ? '<div class="card" id="adminAuditCard"><h3>🛡 سوابق مدیریتی</h3><p class="role-hint">فقط مدیر فعال می‌تواند این سوابق را مشاهده کند.</p><div id="adminAuditList"></div></div>'
+      : '') +
     '<div class="card"><h3>💾 پشتیبان و بازیابی</h3><div class="row"><button class="btn p" style="flex:1" onclick="backup()">⬇️ پشتیبان</button><button class="btn ghost" style="flex:1" onclick="document.getElementById(\'rf\').click()">⬆️ بازیابی</button><input type="file" id="rf" class="sr" accept=".json" onchange="restore(this)"></div>' +
     '<button class="btn g" style="width:100%;margin-top:8px" onclick="shareBackup()">📤 ارسال داده برای همگام‌سازی</button></div>' +
     '<div class="card"><h3>ℹ️ درباره</h3><p class="stat-line">My-Class-Track — نسخه ۱۲۹ (بازبینی کامل، رفع اشکال و بهبود کاربردپذیری) — کاملاً آفلاین<br>حجم داده: ' +
@@ -2066,6 +2102,7 @@ Pages.settings = function (el) {
     const group = settingsGroups.find(g => g.id === id);
     if (!group) return;
     activeSettingsGroup = id;
+    window._mctSettingsOpenGroup = id;
     settingsHome.hidden = true;
     settingsHead.hidden = false;
     document.getElementById('settingsPanelTitle').textContent = group.title;
@@ -2088,6 +2125,7 @@ Pages.settings = function (el) {
       settingsHead.hidden = true;
       settingsHome.hidden = false;
       activeSettingsGroup = null;
+      window._mctSettingsOpenGroup = null;
       const shortcut = [
         ...settingsHome.querySelectorAll('.settings-shortcut[data-settings-group]'),
       ].find(b => b.dataset.settingsGroup === returnTo);
@@ -2120,25 +2158,154 @@ Pages.settings = function (el) {
   };
 
   const ul = document.getElementById('userList');
+  window._mctSelectedUserIds = window._mctSelectedUserIds || new Set();
+  window._mctUserFilter = window._mctUserFilter || 'all';
+  const userFilter = document.getElementById('userFilter');
+  if (userFilter) {
+    userFilter.value = window._mctUserFilter;
+    userFilter.onchange = () => {
+      window._mctUserFilter = userFilter.value;
+      window._mctSelectedUserIds.clear();
+      render();
+    };
+  }
+  const visibleUsers = (d.users || []).filter(user =>
+    window._mctUserFilter === 'all' ||
+    (window._mctUserFilter === 'active' && user.status !== 'inactive') ||
+    (window._mctUserFilter === 'inactive' && user.status === 'inactive')
+  );
   if (ul) {
     ul.innerHTML =
-      (d.users || [])
-        .map(
-          u =>
-            '<div class="mem user-setting-row"><div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
+      visibleUsers
+        .map(u => {
+          const inactive = u.status === 'inactive';
+          const roleLabel =
+            { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
+            u.role;
+          const selected = window._mctSelectedUserIds.has(u.id);
+          const selection = can('settings')
+            ? '<label class="user-select-label"><input type="checkbox" class="user-select-checkbox" data-user-id="' +
+              esc(u.id) +
+              '" aria-label="انتخاب ' +
+              esc(u.name) +
+              '"' +
+              (selected ? ' checked' : '') +
+              '><span class="sr">انتخاب کاربر</span></label>'
+            : '';
+          return (
+            '<div class="mem user-setting-row' +
+            (inactive ? ' is-inactive' : '') +
+            '" data-user-status="' +
+            (inactive ? 'inactive' : 'active') +
+            '">' +
+            selection +
+            '<div class="stat-ico">👤</div><div style="flex:1;min-width:0"><b>' +
             esc(u.name) +
             '</b><div class="stat-line">' +
-            esc(
-              { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' }[u.role] ||
-                u.role
-            ) +
+            esc(roleLabel) +
+            ' · ' +
+            (inactive ? 'غیرفعال' : 'فعال') +
             '</div></div><button type="button" class="btn sm ghost" onclick="userForm(\'' +
             u.id +
-            '\')">ویرایش</button><button type="button" class="btn sm d" onclick="delUser(\'' +
-            u.id +
-            '\')">حذف</button></div>'
-        )
-        .join('') || '<p class="stat-line">کاربری ثبت نشده است.</p>';
+            '\')">ویرایش</button>' +
+            (inactive
+              ? '<button type="button" class="btn sm p" onclick="restoreUser(\'' +
+                u.id +
+                '\')">بازیابی</button>'
+              : '<button type="button" class="btn sm d" onclick="delUser(\'' +
+                u.id +
+                '\')">غیرفعال‌سازی</button>') +
+            '</div>'
+          );
+        })
+        .join('') || '<p class="stat-line">کاربری در این فیلتر ثبت نشده است.</p>';
+  }
+  const selectionBar = document.getElementById('userBatchBar');
+  const selectionCount = document.getElementById('userBatchCount');
+  const selectAll = document.getElementById('userSelectAll');
+  const syncUserSelection = () => {
+    const boxes = [...document.querySelectorAll('.user-select-checkbox')];
+    const count = window._mctSelectedUserIds.size;
+    if (selectionCount) selectionCount.textContent = Jalali.toFa(count) + ' انتخاب';
+    if (selectionBar) selectionBar.hidden = count === 0;
+    if (selectAll) {
+      selectAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
+      selectAll.indeterminate = boxes.some(box => box.checked) && !selectAll.checked;
+    }
+  };
+  document.querySelectorAll('.user-select-checkbox').forEach(box => {
+    box.onchange = () => {
+      const id = box.dataset.userId;
+      if (box.checked) window._mctSelectedUserIds.add(id);
+      else window._mctSelectedUserIds.delete(id);
+      syncUserSelection();
+    };
+  });
+  if (selectAll) {
+    selectAll.checked = visibleUsers.length > 0 && visibleUsers.every(user => window._mctSelectedUserIds.has(user.id));
+    selectAll.onchange = () => {
+      document.querySelectorAll('.user-select-checkbox').forEach(box => {
+        box.checked = selectAll.checked;
+        if (box.checked) window._mctSelectedUserIds.add(box.dataset.userId);
+        else window._mctSelectedUserIds.delete(box.dataset.userId);
+      });
+      syncUserSelection();
+    };
+  }
+  if (selectionCount) syncUserSelection();
+  const batchAction = (action) => {
+    const capability = document.getElementById('userBatchCapability')?.value;
+    if (typeof window.showUserBatchPreview === 'function')
+      window.showUserBatchPreview(action, { capability }, [...window._mctSelectedUserIds]);
+  };
+  const bindBatch = (id, action) => {
+    const button = document.getElementById(id);
+    if (button) button.onclick = () => batchAction(action);
+  };
+  bindBatch('userBatchDeactivate', 'deactivate');
+  bindBatch('userBatchRestore', 'restore');
+  bindBatch('userBatchGrant', 'grantCapability');
+  bindBatch('userBatchRevoke', 'revokeCapability');
+  const clearSelection = document.getElementById('userBatchClear');
+  if (clearSelection) clearSelection.onclick = () => {
+    window._mctSelectedUserIds.clear();
+    render();
+  };
+  const auditList = document.getElementById('adminAuditList');
+  if (auditList) {
+    const auditActions = {
+      'user.deactivate': 'غیرفعال‌سازی کاربر',
+      'user.restore': 'بازیابی کاربر',
+      'permission.grant': 'اعطای مجوز افزوده',
+      'permission.revoke': 'لغو مجوز افزوده',
+    };
+    const usersById = new Map((d.users || []).map(user => [user.id, user]));
+    auditList.innerHTML =
+      (Array.isArray(d.adminAuditLog) ? d.adminAuditLog : [])
+        .slice(0, 20)
+        .map(event => {
+          const actor = usersById.get(event.actorId);
+          const targets = (event.targetIds || [])
+            .map(id => {
+              const target = usersById.get(id);
+              return target ? target.name : id;
+            })
+            .join('، ');
+          const date = new Date(event.occurredAt);
+          const stamp = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('fa-IR');
+          return (
+            '<div class="admin-audit-row"><div><b>' +
+            esc(auditActions[event.action] || 'عملیات مدیریتی') +
+            '</b><div class="stat-line">انجام‌دهنده: ' +
+            esc(actor ? actor.name : event.actorId) +
+            ' · هدف: ' +
+            esc(targets) +
+            '</div></div><time class="stat-line">' +
+            esc(stamp) +
+            '</time></div>'
+          );
+        })
+        .join('') || '<p class="stat-line">هنوز رویداد مدیریتی ثبت نشده است.</p>';
   }
   const addU = document.getElementById('btnAddUser');
   if (addU) addU.onclick = () => userForm();
@@ -2146,11 +2313,11 @@ Pages.settings = function (el) {
   if (outU) outU.onclick = () => logoutUser();
   const swL = document.getElementById('swLogin');
   if (swL)
-    swL.onclick = () => {
+    swL.onclick = async () => {
       const x = Store.get(),
         previous = x.settings.requireLogin;
       x.settings.requireLogin = !x.settings.requireLogin;
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (previous === undefined) delete x.settings.requireLogin;
         else x.settings.requireLogin = previous;
         render();
@@ -2162,11 +2329,11 @@ Pages.settings = function (el) {
     };
   const swC = document.getElementById('swConfirm');
   if (swC)
-    swC.onclick = () => {
+    swC.onclick = async () => {
       const x = Store.get(),
         previous = x.settings.quickConfirm;
       x.settings.quickConfirm = x.settings.quickConfirm === false;
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (previous === undefined) delete x.settings.quickConfirm;
         else x.settings.quickConfirm = previous;
         render();
@@ -2700,12 +2867,12 @@ function memberForm(id) {
       voice: o._voice,
       group: grp,
     };
-    const commitMember = () => {
+    const commitMember = async () => {
       const previous = m ? JSON.parse(JSON.stringify(m)) : null;
       const savedMember = m ? m : Object.assign({ id: Store.uid() }, obj);
       if (m) Object.assign(m, obj);
       else d.members.push(savedMember);
-      if (!saveStoreSafe()) {
+      if (!(await saveStoreSafe())) {
         if (m) {
           for (const k of Object.keys(m)) delete m[k];
           Object.assign(m, previous);
@@ -2733,23 +2900,23 @@ function memberForm(id) {
     commitMember();
   };
 }
-function delMember(id) {
+async function delMember(id) {
   if (!requirePerm('delete', 'اجازه حذف ندارید')) return;
   const d = Store.get();
   const i = d.members.findIndex(m => m.id === id);
   if (i < 0) return;
   const mm = d.members.splice(i, 1)[0];
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     d.members.splice(i, 0, mm);
     render();
     toast('⚠️ حذف عضو ذخیره نشد؛ اطلاعات عضو حفظ شد');
     return;
   }
   render();
-  toastUndo('🗑 ' + mm.name + ' حذف شد', () => {
+  toastUndo('🗑 ' + mm.name + ' حذف شد', async () => {
     const at = Math.min(i, d.members.length);
     d.members.splice(at, 0, mm);
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       const restored = d.members.indexOf(mm);
       if (restored >= 0) d.members.splice(restored, 1);
       render();
@@ -2781,7 +2948,7 @@ function addExtra() {
       document.getElementById('exD').value = Jalali.fmt(j);
     });
   document.getElementById('exCl').onclick = () => o.remove();
-  document.getElementById('exOk').onclick = () => {
+  document.getElementById('exOk').onclick = async () => {
     if (!key) {
       toast('⚠️ تاریخ را انتخاب کنید');
       return;
@@ -2800,7 +2967,7 @@ function addExtra() {
     }
     const added = { key, start, end };
     d.extra.push(added);
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       const at = d.extra.indexOf(added);
       if (at >= 0) d.extra.splice(at, 1);
       toast('⚠️ ذخیره جلسه ناموفق بود؛ تغییر ثبت نشد');
@@ -2812,12 +2979,12 @@ function addExtra() {
   };
 }
 function delExtra(i) {
-  confirm2('این جلسه حذف شود؟', () => {
+  confirm2('این جلسه حذف شود؟', async () => {
     const d = Store.get();
     d.extra = d.extra || [];
     if (i < 0 || i >= d.extra.length) return;
     const removed = d.extra.splice(i, 1)[0];
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       d.extra.splice(i, 0, removed);
       render();
       toast('⚠️ حذف جلسه ذخیره نشد؛ جلسه حفظ شد');
@@ -2835,7 +3002,7 @@ function toggleCallFilter() {
   UI.filter = '';
   render();
 }
-function setAtt(key, mid, ph, st) {
+async function setAtt(key, mid, ph, st) {
   const d = Store.get(),
     previousLast = d._lastSession;
   if (!key) {
@@ -2861,7 +3028,7 @@ function setAtt(key, mid, ph, st) {
   pushUndo({ type: 'att', key: key, mid: mid, prev: _prev, label: 'ثبت حضور' }, { silent: true });
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -2883,7 +3050,7 @@ function setAtt(key, mid, ph, st) {
   if (cur[ph] && was !== cur[ph]) {
     const mm = d.members.find(m => m.id === mid);
     if (!mm) return;
-    toastUndo('📝 ' + mm.name + ': ' + ST.lbl[cur[ph]], () => {
+    toastUndo('📝 ' + mm.name + ': ' + ST.lbl[cur[ph]], async () => {
       const c = d.sessions[key][mid];
       if (!c) return;
       const before = JSON.parse(JSON.stringify(c)),
@@ -2894,7 +3061,7 @@ function setAtt(key, mid, ph, st) {
       delete c[ph === 'p1' ? 'a1' : 'a2'];
       let saved = false;
       try {
-        saved = saveStoreSafe();
+        saved = await saveStoreSafe();
       } catch (err) {
         saved = false;
       }
@@ -3036,7 +3203,7 @@ function feeReport() {
 }
 
 /* ---- شهریه: عملیات ---- */
-function togglePay(key, mid) {
+async function togglePay(key, mid) {
   const d = Store.get(),
     hadBucket = Object.prototype.hasOwnProperty.call(d.fees, key),
     hadRecord = hadBucket && Object.prototype.hasOwnProperty.call(d.fees[key], mid),
@@ -3055,7 +3222,7 @@ function togglePay(key, mid) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3075,7 +3242,7 @@ function togglePay(key, mid) {
   if (d.members.length && d.members.every(m => (d.fees[key][m.id] || {}).paid))
     celebrate('🎉 شهریه این جلسه کامل شد!');
 }
-function feeNote(key, mid, v) {
+async function feeNote(key, mid, v) {
   const d = Store.get(),
     cur = (d.fees[key] || {})[mid];
   if (!cur) {
@@ -3089,7 +3256,7 @@ function feeNote(key, mid, v) {
   d._lastFee = key;
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3110,7 +3277,7 @@ function pickHWDate() {
     e._j = Jalali.toKey(j);
   });
 }
-function saveHW() {
+async function saveHW() {
   if (!requirePerm('edit', 'اجازه ثبت تکلیف ندارید')) return;
   const input = document.getElementById('hwText'),
     de = document.getElementById('hwDate');
@@ -3149,7 +3316,7 @@ function saveHW() {
   list.push(item);
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3164,7 +3331,7 @@ function saveHW() {
   render();
   toast('تکلیف این جلسه ذخیره شد');
 }
-function delHW(id) {
+async function delHW(id) {
   if (!requirePerm('delete', 'اجازه حذف تکلیف ندارید')) return;
   const d = Store.get();
   const i = d.homework.findIndex(h => h.id === id);
@@ -3172,7 +3339,7 @@ function delHW(id) {
   const hw = d.homework.splice(i, 1)[0];
   let saved = false;
   try {
-    saved = saveStoreSafe();
+    saved = await saveStoreSafe();
   } catch (err) {
     saved = false;
   }
@@ -3183,11 +3350,11 @@ function delHW(id) {
     return;
   }
   render();
-  toastUndo('🗑 حذف شد', () => {
+  toastUndo('🗑 حذف شد', async () => {
     d.homework.splice(Math.min(i, d.homework.length), 0, hw);
     let restored = false;
     try {
-      restored = saveStoreSafe();
+      restored = await saveStoreSafe();
     } catch (err) {
       restored = false;
     }
@@ -3212,7 +3379,7 @@ function copyHW(id) {
 }
 
 /* ---- تنظیمات: عملیات ---- */
-function addClass() {
+async function addClass() {
   const d = Store.get();
   const startDate = $('#cDate') ? $('#cDate').dataset.iso || '' : '',
     endDate = $('#cEndDate') ? $('#cEndDate').dataset.iso || '' : '',
@@ -3231,7 +3398,7 @@ function addClass() {
     : +$('#cDow').value;
   const item = { dow, start, end, startDate, endDate };
   d.classes.push(item);
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     const at = d.classes.indexOf(item);
     if (at >= 0) d.classes.splice(at, 1);
     render();
@@ -3242,11 +3409,11 @@ function addClass() {
   toast('✅ کلاس اضافه شد');
 }
 function delClass(i) {
-  confirm2('این کلاس حذف شود؟', () => {
+  confirm2('این کلاس حذف شود؟', async () => {
     const d = Store.get();
     if (i < 0 || i >= d.classes.length) return;
     const removed = d.classes.splice(i, 1)[0];
-    if (!saveStoreSafe()) {
+    if (!(await saveStoreSafe())) {
       d.classes.splice(i, 0, removed);
       render();
       toast('⚠️ حذف کلاس ذخیره نشد؛ کلاس حفظ شد');
@@ -3255,12 +3422,12 @@ function delClass(i) {
     render();
   });
 }
-function setColor(c) {
+async function setColor(c) {
   const d = Store.get(),
     previous = d.settings.color;
   if (previous === c) return;
   d.settings.color = c;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.color;
     else d.settings.color = previous;
     applyColor();
@@ -3270,11 +3437,11 @@ function setColor(c) {
   applyColor();
   render();
 }
-function toggleSound() {
+async function toggleSound() {
   const d = Store.get(),
     previous = d.settings.sound;
   d.settings.sound = !d.settings.sound;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.sound;
     else d.settings.sound = previous;
     toast('⚠️ تنظیم صدا ذخیره نشد؛ مقدار قبلی حفظ شد');
@@ -3305,12 +3472,12 @@ function applyColor() {
 function toggleTheme() {
   setTheme(theme() === 'light' ? 'dark' : 'light');
 }
-function setTheme(t) {
+async function setTheme(t) {
   const d = Store.get(),
     previous = d.settings.theme;
   if (previous === t) return;
   d.settings.theme = t;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.theme;
     else d.settings.theme = previous;
     applyTheme();
@@ -3320,12 +3487,12 @@ function setTheme(t) {
   applyTheme();
   render();
 }
-function setFS(f) {
+async function setFS(f) {
   const d = Store.get(),
     previous = d.settings.fs;
   if (previous === f) return;
   d.settings.fs = f;
-  if (!saveStoreSafe()) {
+  if (!(await saveStoreSafe())) {
     if (previous === undefined) delete d.settings.fs;
     else d.settings.fs = previous;
     applyFS();
@@ -3341,7 +3508,7 @@ function applyFS() {
     { s: '13px', m: '15px', l: '17px' }[Store.get().settings.fs || 'm']
   );
 }
-function backup() {
+async function backup() {
   if (!requirePerm('backup', 'فقط مدیر می‌تواند پشتیبان بگیرد')) return;
   try {
     const snapshot = JSON.stringify(Store.get());
@@ -3359,7 +3526,7 @@ function backup() {
     );
     if (!ok) throw new Error('download failed');
     try {
-      markBackupDone();
+      await markBackupDone();
     } catch (e) {}
     try {
       logActivity('درخواست تهیه پشتیبان');
@@ -3701,7 +3868,7 @@ function importMembersCSV(inp) {
         toast('ℹ️ عضو جدیدی برای افزودن پیدا نشد' + (skip ? '؛ نام‌های تکراری رد شدند' : ''));
         return;
       }
-      const commit = () => {
+      const commit = async () => {
         const hadGroups = Array.isArray(d.groups),
           oldGroups = hadGroups ? d.groups.slice() : null;
         const firstNew = d.members.length;
@@ -3712,7 +3879,7 @@ function importMembersCSV(inp) {
         d.members.push(...candidates);
         let saved = false;
         try {
-          saved = saveStoreSafe();
+          saved = await saveStoreSafe();
         } catch (e) {
           saved = false;
         }
