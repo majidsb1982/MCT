@@ -2649,8 +2649,8 @@ function countActiveAdministrators(data = Store.get()) {
 }
 async function deactivateUser(userId, actor = currentUser()) {
   const data = Store.get();
-  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
-  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+  const persistedActor = getPersistedAdministrator(actor, data);
+  if (!persistedActor) {
     toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را غیرفعال کند');
     return false;
   }
@@ -2703,8 +2703,8 @@ async function deactivateUser(userId, actor = currentUser()) {
 }
 async function restoreUser(userId, actor = currentUser()) {
   const data = Store.get();
-  const persistedActor = (data.users || []).find(user => actor && user.id === actor.id);
-  if (!persistedActor || !canUser(persistedActor, 'settings')) {
+  const persistedActor = getPersistedAdministrator(actor, data);
+  if (!persistedActor) {
     toast('⛔ فقط مدیر فعال ثبت‌شده می‌تواند کاربر را بازیابی کند');
     return false;
   }
@@ -2749,8 +2749,12 @@ async function restoreUser(userId, actor = currentUser()) {
 
 let userBatchInProgress = false;
 function getPersistedAdministrator(actor, data = Store.get()) {
-  const persisted = (data.users || []).find(user => actor && user.id === actor.id);
-  return persisted && canUser(persisted, 'settings') ? persisted : null;
+  const signedIn = currentUser();
+  if (!actor || !signedIn || actor.id !== signedIn.id) return null;
+  const persisted = (data.users || []).find(user => user && user.id === signedIn.id);
+  return persisted && persisted.status !== 'inactive' && canUser(persisted, 'settings')
+    ? persisted
+    : null;
 }
 function previewUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
   const data = Store.get();
