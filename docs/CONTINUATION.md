@@ -397,3 +397,181 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - اجرای مجدد همان job: آزمون جدید سبز شد؛ 23 آزمون موفق و 3 آزمون bulk قدیمی همچنان شکست خوردند. این سه مورد همان مشکل navigation در base قدیمی PR #48 هستند، نه regression مربوط به sanitizer. بنابراین PR #68 هنوز سبز کامل نیست.
 - برای شاخهٔ مستقل PR #51، علت دقیق نیز تأیید شد: تست‌ها فقط `Pages.settings()` را صدا می‌زدند و route واقعی settings را باز نمی‌کردند. اصلاح تست‌ها در commit `0eb833cae4cd919dfbf05b2ddd05f74a796bd940` ثبت شد و اجرای تازهٔ CI در جریان است.
 - PR #55 روی base ممیزی، آزمون سریع permission را با موفقیت گذرانده؛ Browser/Visual کامل آن هنوز در جریان است.
+
+
+## وضعیت ادامهٔ واقعی — 2026-12-15
+
+این بخش بر اساس وضعیت PRها و لاگ workflowهای GitHub بررسی‌شده در 2026-12-15 افزوده شده است.
+
+### PRها و شواهد CI
+- **PR #80 — schema v26:** Unit، Lint، Validate و Browser/Visual روی head `55dfd74d77b812cde0cfd56e64961c06d5c9517b` همگی موفق‌اند. این PR همچنان باز است و چون merge انجام نشده، قابلیت‌های بعدیِ وابسته نباید مستقیماً به main منتقل شوند.
+- **PR #83 — آزمون چرخهٔ عمر کاربر:** Unit، Lint و Validate موفق‌اند؛ Browser روی desktop و mobile در assertion `lifecycle operations should be exposed` شکست خورد. این RED مورد انتظار است: توابع `deactivateUser` و `restoreUser` هنوز در base وجود نداشتند؛ شکست navigation یا setup نبود.
+- **PR #84 — پیاده‌سازی چرخهٔ عمر:** شاخهٔ فرزند PR #83 با commitهای `4ce8eaba2f0121b69c2e3657bdc04db9472036d0` و `0984a1d0e0348bccbcdea0c45b3788dcef9e2f0e` ایجاد شد. عملیات soft-deactivate/restore، محافظت آخرین مدیر، بررسی مدیر واردشده، انتظار برای ذخیره و rollback رکورد در شکست ذخیره اضافه شده است. روی head نهایی، فقط workflow «Validate MCT» اجرا و static-checks موفق شد؛ Unit/Lint/Browser برای این head در فهرست workflowها ظاهر نشدند، بنابراین gate کامل هنوز تأیید نشده است. PR باز و Draft است.
+- **PR #79 — انتخاب گروهی:** Unit، Lint و Validate موفق؛ Browser در هر دو viewport پیش از assertionهای انتخاب شکست خورد، چون `#settingsHome` پس از فراخوانی مستقیم `go('settings')` پیدا نشد. این خطای راه‌اندازی تست است، نه RED قابلیت انتخاب.
+- **PR #85 — اصلاح setup تست انتخاب گروهی:** شاخهٔ فرزند PR #79، فقط مسیر تست را به منوی قابل مشاهدهٔ تنظیمات تغییر داده و assertionهای رفتاری را حفظ کرده است. workflow «Validate MCT» موفق شد؛ Unit/Lint/Browser برای این head در فهرست workflowها ظاهر نشدند، بنابراین اصلاح navigation هنوز با Playwright تأیید نشده است.
+- **PR #76 — fallback نشست گزارش حامی:** هر چهار gate شامل Browser/Visual موفق‌اند.
+- **PR #75 — یکپارچه‌سازی موبایل/ذخیره‌سازی/مجوزها:** Unit، Lint و Validate موفق‌اند؛ Browser ناموفق است. لاگ شامل خطاهای مستقل متعدد است، از جمله `Store is not defined`، `TypeError: o.querySelectorAll is not a function`، خطاهای fetch/reload و timeout در چند گردش کار. این PR هنوز برای ادغام آماده نیست و باید شکست‌ها به آزمون‌های رفتاری کوچک و مستقل تفکیک شوند.
+
+### اقدامات ثبت‌شده در این نوبت
+1. شکست مورد انتظار PR #83 از لاگ Browser روی desktop و mobile تأیید شد.
+2. PR #84 برای پیاده‌سازی کمینهٔ lifecycle روی شاخهٔ فرزند #83 ساخته شد؛ حذف دائمی کاربر وجود ندارد.
+3. خطای navigation/setup در PR #79 از لاگ مشخص شد؛ PR #85 فقط مسیر راه‌اندازی تست را اصلاح کرد و assertionها را نگه داشت.
+4. هیچ PR ادغام نشده، main تغییر مستقیم نکرده و دادهٔ واقعی کاربران دستکاری نشده است.
+
+### ادامهٔ بعدی
+- ابتدا نتیجهٔ CI head فعلی PR #84 را بررسی کن؛ در صورت شکست، لاگ همان job را بخوان و فقط علت اثبات‌شده را اصلاح کن. آزمون rollback ذخیره و جلوگیری از ورود/دسترسی کاربر غیرفعال باید با شواهد رفتاری پوشش داده شود.
+- سپس PR #85 را تا رسیدن به assertionهای انتخاب دنبال کن؛ اگر RED رفتاری ثبت شد، پیاده‌سازی انتخاب گروهی را در PR مستقل آغاز کن.
+- PR #75 را به failureهای کوچک‌تر تقسیم کن؛ هیچ assertion یا تستی حذف یا تضعیف نشود.
+- PRهای فرزند #84 و #85 تا تعیین تکلیف شاخه‌های والد #83 و #79 به‌صورت زنجیره‌ای باقی بمانند. هیچ merge خودکار انجام نشود.
+
+
+## پیگیری بعدی — 2026-12-15 (بازبینی مجدد)
+
+### وضعیت تأییدشدهٔ headها
+- PR #86، head `8e4af2924eeb1febd61233b1fae756fff1879799`: Unit، Lint و Validate موفق‌اند؛ این PR فقط مستندات است و Browser workflow برای آن اجرا نشده است.
+- PR #85، head `432cdd1029d748c4b31cc7ebfa24fc60ba1b7f23`: فقط Validate موفق ثبت شده؛ Unit/Lint/Browser در فهرست runهای این head وجود ندارند. اصلاح setup هنوز از طریق Browser تأیید نشده است.
+- PR #84، head `0984a1d0e0348bccbcdea0c45b3788dcef9e2f0e`: فقط Validate موفق ثبت شده؛ Unit/Lint/Browser برای این head اجرا/ثبت نشده‌اند. پیاده‌سازی lifecycle تا اجرای آزمون رفتاری و gateهای کامل قابل تأیید نیست.
+- PR #83، head `7b8f5a4abc81f667a10085e98da11cf10b622718`: Unit، Lint و Validate موفق؛ Browser ناموفق در تست lifecycle مورد انتظار، چون APIها در آن head موجود نبودند.
+- PR #79، head `200edcc46703f3cd7b582e7939b596dd29755abf`: Unit، Lint و Validate موفق؛ Browser ناموفق در مرحلهٔ navigation. PR #85 اصلاح setup را در شاخهٔ فرزند دارد اما هنوز Browser آن اجرا نشده است.
+- PR #80، head `55dfd74d77b812cde0cfd56e64961c06d5c9517b`: هر چهار workflow Unit، Lint، Validate و Browser موفق‌اند؛ همچنان PR باز و Draft است و ادغام نشده.
+- PR #75، head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit، Lint و Validate موفق؛ Browser ناموفق. اجرای فقط job مرورگر (job `151530875267`) با درخواست rerun مجدد آغاز شد؛ نتیجه هنوز نهایی/قابل مشاهده نیست. Permission regression job قبلی موفق است.
+
+### تصمیم اجرایی
+- عدم وجود Unit/Lint/Browser در PRهای #84 و #85 به‌عنوان «در انتظار» یا موفق تلقی نشود؛ در حال حاضر فقط Validate تأیید شده است. تا فراهم‌شدن اجرای gateها، این PRها Draft باقی بمانند.
+- برای PR #75 فقط job مرورگر ناموفق مجدداً اجرا شده؛ پس از پایان، لاگ و trace همان تلاش بررسی شود. هیچ آزمونی حذف یا تضعیف نشود.
+- PR #80 با وجود سبز بودن چهار gate، به‌دلیل درخواست کاربر و ترتیب ادغام انسانی، خودکار merge نشود.
+- در این نوبت هیچ کد محصولی تغییر نکرده و هیچ دادهٔ واقعی کاربر دستکاری نشده است.
+
+
+## پیگیری ادامهٔ کار — 2026-12-15 (نوبت بعد)
+
+### بررسی دوبارهٔ CI
+- PR #75 روی head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit، Lint و Validate موفق؛ Browser run `49253989294` همچنان در حال اجراست. آخرین job مرورگر `152711598985` نیز `in_progress` است؛ نتیجهٔ آن هنوز قابل اعلام نیست.
+- PR #80 روی head `55dfd74d77b812cde0cfd56e64961c06d5c9517b`: هر چهار gate موفق‌اند؛ PR باز و Draft است.
+- PR #83 روی head `7b8f5a4abc81f667a10085e98da11cf10b622718`: Browser در desktop و mobile با assertion `lifecycle operations should be exposed` شکست خورد؛ Unit/Lint/Validate موفق‌اند.
+- PR #84 پیش از اصلاح فقط Validate داشت. بازبینی کد نشان داد توابع lifecycle در فایل تعریف شده‌اند اما در فهرست APIهای `window` منتشر نشده‌اند؛ تست مرورگر از context صفحه آن‌ها را پیدا نمی‌کرد.
+- اصلاح کمینه در commit `020317fd5813ae3ec51703613508781894f74056` روی شاخهٔ PR #84 انجام شد: `deactivateUser`، `restoreUser` و `countActiveAdministrators` به API صفحه اضافه شدند. پس از این commit، هنوز هیچ workflow run روی SHA جدید در API مشاهده نشده؛ بنابراین اصلاح فقط از نظر کد ثبت شده و هنوز با Browser/Unit/Lint تأیید نشده است.
+- PR #85 روی head `432cdd1029d748c4b31cc7ebfa24fc60ba1b7f23`: فقط Validate موفق است؛ Unit/Lint/Browser برای این SHA اجرا نشده‌اند.
+
+### کارهای انجام‌شده و محدودیت‌ها
+1. لاگ Browser مربوط به PR #83 دوباره بررسی شد؛ شکست دقیق در دسترس نبودن توابع lifecycle بود، نه خطای navigation.
+2. اصلاح انتشار API در PR #84 با commit مستقل ثبت شد؛ هیچ تستی حذف یا تضعیف نشد.
+3. برای PR #84 و #85 اجرای کامل workflowها هنوز قابل مشاهده نیست؛ نبودن run را نباید موفقیت یا صرفاً pending تلقی کرد.
+4. PR #75 همچنان در انتظار پایان Browser است؛ job را لغو یا دور نمی‌زنیم.
+5. هیچ PR ادغام نشده، main مستقیماً تغییر نکرده و دادهٔ واقعی کاربران دستکاری نشده است.
+
+### گام بعد
+- نتیجهٔ Browser PR #75 را پس از تکمیل دریافت و لاگ همان job را تحلیل کن.
+- برای PR #84، پس از ظاهرشدن workflowها، Unit/Lint/Browser را کامل بررسی کن؛ در صورت نبود workflow، تنظیمات trigger را شناسایی کن و از دور زدن required checks خودداری کن.
+- PR #85 را نیز تا اجرای واقعی Browser دنبال کن.
+
+
+## ادامهٔ پیگیری — 2026-12-15 (چرخهٔ CI و TDD)
+
+### اصلاح trigger و اجرای دوبارهٔ gateها
+- فایل workflow مرورگر `.github/workflows/playwright.yml` بررسی شد: برای رویداد `pull_request` فقط PRهایی را می‌پذیرد که مقصدشان `main` باشد و یکی از مسیرهای `index.html`، `css/**`، `js/**`، `sw.js`، `tests/**`، package files یا config تست تغییر کرده باشد. به همین علت PRهای فرزند #84 و #85 با base قبلی، Browser workflow نداشتند.
+- PR #84 و #85 به base `main` تغییر داده شدند؛ هر دو همچنان Draft و ادغام‌نشده‌اند.
+- PR #84 اکنون شامل تغییر lifecycle در `js/app.js` و تست Browser چرخهٔ عمر است. آزمون اضافهٔ rollback برای رد شدن ذخیره در deactivate/restore نیز در commit `75b1b9050713eb1c5506bdb5b2bd9795bce7866f` ثبت شد.
+- روی head فعلی PR #84، Unit، Lint و Validate موفق‌اند؛ Browser run `49593666194` هنوز در حال اجراست.
+- PR #85 به commit `61b1b2e77f1bbb4a67fab11cfaba4b5e0a4be44a` به‌روزرسانی شد تا دلیل استفاده از navigation واقعی در تست روشن باشد. Unit، Lint و Validate موفق‌اند؛ Browser run `49593539340` در حال اجراست.
+- PR #83 نیز به base `main` تغییر داده شد و تست rollback در commit `f962056142e0c00c6a52c179bbedebe082e33eb8` اضافه شد؛ تا زمان ثبت این یادداشت، workflow run برای head آن در API دیده نشد. تست rollback به شاخهٔ اجرایی PR #84 نیز منتقل شده تا در همان PR با implementation بررسی شود.
+- PR #86: Unit، Lint و Validate روی head `d2a85a7692dadeea7992c93b39a831b73dc1c801` موفق‌اند؛ PR فقط مستندات است و Browser برای آن لازم نیست.
+- PR #75: Unit، Lint و Validate موفق؛ Browser run `49253989294` و job `152711598985` هنوز در حالت in_progress گزارش می‌شوند. گام اجرای Playwright آغاز شده اما نتیجه/لاگ نهایی قابل دریافت نیست؛ آن را موفق فرض نکن.
+
+### شواهد و گام بعد
+1. دلیل نبود Browser workflow در PRهای فرزند از trigger و base branch مشخص شد؛ baseهای PR #84 و #85 اصلاح شدند.
+2. تست rollback ذخیره برای deactivate و restore اضافه شد؛ نتیجهٔ نهایی آن به Browser PR #84 وابسته است.
+3. تست انتخاب چند کاربر در PR #85 هنوز در مرحلهٔ Browser است. پس از پایان، failureهای رفتاری (در صورت وجود) باید از setup جدا شوند.
+4. طبق Task 3 در برنامه، ادامهٔ کار پس از ثبت RED باید شامل preview، تأیید صریح، اجرای کنترل‌شدهٔ عملیات گروهی، مجوز مدیر، نتیجهٔ جداگانهٔ هر هدف و UI موبایل با هدف لمسی حداقل 44px باشد؛ فعلاً این قابلیت‌ها پیاده‌سازی نشده‌اند.
+5. هیچ تستی حذف یا تضعیف نشده؛ هیچ PR ادغام نشده، main مستقیم تغییر نکرده و دادهٔ واقعی کاربران دستکاری نشده است.
+
+## پیگیری ادامه — 2026-12-15 (آخرین بررسی)
+
+### اصلاح تست چرخه عمر
+- در اجرای Browser روی PR #84، عملیات غیرفعال‌سازی موفق بود اما assertion حفظ رکورد بعد از اجرای restore بررسی می‌شد؛ چون هر دو متغیر به همان شیء اشاره داشتند، restore وضعیت شیء را تغییر داده بود.
+- تست اصلاح شد تا مقدار retained پیش از restore به boolean تبدیل و ذخیره شود.
+- commit تست در PR #83: `f4bb43babe0db4e49f517ff4a8355e73b01e54b8`.
+- commit تست در PR #84: `051fa3b4768144117fe58c0bfc0cc88093b7ba89`.
+- Unit و Lint و Validate برای هر دو commit موفق‌اند؛ Browser دوباره در حال اجراست. نتیجهٔ نهایی هنوز معلوم نیست.
+- روی head قبلی PR #84، Browser هر دو محیط را در assertion `retained` شکست داد؛ این شکست مربوط به assertion زمان‌بندی‌شدهٔ تست بود، نه شکست عملیات deactivate یا restore.
+- PR #83 همچنان test-only است؛ شکست دسترسی به API lifecycle روی آن RED مورد انتظار است.
+
+### آزمون انتخاب کاربران
+- اجرای Browser روی PR #85 head `61b1b2e77f1bbb4a67fab11cfaba4b5e0a4be44a` در Desktop و Mobile به علت نبودن `.home-menu` پس از reload متوقف شد؛ هنوز به assertionهای انتخاب نرسیده بود.
+- setup اصلاح شد تا پس از ذخیره fixture، صفحه با `render()` به‌روزرسانی شود و منوی واقعی استفاده شود.
+- commit جدید: `57667be2c4bff263aaabb3d369113f694f88c23d`.
+- Unit و Validate موفق‌اند؛ Lint و Browser روی این commit در حال اجرا هستند.
+- مقایسه با base نشان می‌دهد شاخه 18 commit جلو و صفر commit عقب است؛ وضعیت mergeability از GitHub در لحظهٔ بررسی هنوز `false` گزارش شده و باید دوباره بررسی شود.
+
+### PR یکپارچهٔ #75 و محدودهٔ مدیریت کاربران
+- PR #75 روی head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit، Lint و Validate موفق؛ Browser/Visual هنوز `in_progress` است. آزمون سریع permission موفق است.
+- بررسی فایل‌ها و تست‌های PR #75 نشان می‌دهد مدیریت گروهی، preview/confirmation، عملیات مستقل برای هر کاربر، کنترل دسترسی، rollback، فیلتر و انتخاب موبایل و سوابق مدیریتی در همین PR یکپارچه وجود دارند؛ از ایجاد پیاده‌سازی تکراری Task 3 در شاخهٔ جدا خودداری شود.
+- PR #80 روی head `55dfd74d77b812cde0cfd56e64961c06d5c9517b`: هر چهار gate Unit/Lint/Validate/Browser موفق‌اند.
+- PR #86 روی head `346e357b4a0b8117649e5abf1525a96123fefe6c`: Unit، Lint و Validate موفق؛ Browser به دلیل مستنداتی بودن تغییر اجرا نشده است.
+- هیچ PR ادغام نشده و هیچ تغییر مستقیمی روی `main` انجام نشده است.
+
+### ادامهٔ امن
+1. نتیجهٔ Browser جدید PR #84 را بررسی کن؛ اگر retained سبز شد، lifecycle test را در Desktop/Mobile تأیید کن.
+2. نتیجهٔ PR #85 را بررسی کن؛ اگر از navigation عبور کرد و به selection assertions رسید، RED واقعیِ قابلیت مفقود را از خطای setup جدا کن.
+3. PR #75 را تا نتیجهٔ Browser/Visual پیگیری کن؛ به دلیل گستردگی تغییرات، merge فقط پس از موفقیت کامل gateها و بازبینی diff.
+4. Task 3 را در PR #75 دوباره پیاده‌سازی نکن؛ آن PR شامل bulk user management و audit است. اول gateهای همان PR و regressions مستقل را تعیین تکلیف کن.
+5. هیچ تستی حذف یا تضعیف نشود؛ هیچ PR خودکار merge نشود؛ دادهٔ واقعی کاربران دستکاری نشود.
+
+### نتیجهٔ اجرای تازه — 2026-12-15
+- **PR #84** روی head `051fa3b4768144117fe58c0bfc0cc88093b7ba89`: Unit، Lint، Validate و Browser/Visual همگی موفق‌اند؛ Browser job `152719721997` در Desktop و Mobile موفق شد. تست rollback و lifecycle روی این head سبز است.
+- **PR #83** روی head `f4bb43babe0db4e49f517ff4a8355e73b01e54b8`: Unit/Lint/Validate موفق؛ Browser در assertion دسترسی به `deactivateUser/restoreUser` شکست خورد (Desktop و Mobile). این RED مورد انتظار است، چون این شاخه فقط تست است و implementation در main وجود ندارد.
+- **PR #85** روی head `57667be2c4bff263aaabb3d369113f694f88c23d`: Unit/Lint/Validate موفق؛ Browser run `49594324685` در حال اجراست. خطای قبلی `.home-menu` پس از reload با re-render کردن fixture اصلاح شد؛ منتظر نتیجهٔ آزمون انتخاب هستیم.
+- **PR #75** روی head `8dc1b3c87f157d979c9a0c5cb5c57877b35367d1`: Unit/Lint/Validate و permission regression موفق؛ Browser/Visual run `49253989294` هنوز در حال اجراست. لاگ job فعال هنوز قابل دریافت نیست.
+- بازبینی مستقیم PR #75 تأیید کرد که این شاخه علاوه بر bulk user management، lifecycle، rollback و admin audit را نیز دارد. عملیات lifecycle آن actor را از کاربر ثبت‌شدهٔ پایدار resolve می‌کند و رویداد ممیزی را همراه mutation ذخیره می‌کند؛ این نسخه از implementation مستقل PR #84 کامل‌تر است.
+- PR #80 همچنان هر چهار gate را روی head فعلی پاس کرده است. PR #86 نیز برای تغییرات مستنداتی، CI جدید Unit/Lint/Validate را در حال اجرا دارد.
+- هیچ PR ادغام نشده است. با وجود سبز شدن PR #84، به‌دلیل هم‌پوشانی آن با پیاده‌سازی جامع‌تر PR #75، هیچ ادغام خودکاری انجام نمی‌شود؛ ابتدا نتیجه و diff شاخهٔ یکپارچه باید بررسی شود.
+
+### آزمون امنیتی جدید در PR #75
+- commit تست‌محور: `a34d20ae409269c8d7a8eb02ea4a0cdbfd5f37a5`.
+- تست جدید بررسی می‌کند کاربر support که وارد شده نتواند با ارسال شیء یک مدیر واقعیِ دیگر، عملیات lifecycle یا bulk را اجرا کند.
+- Unit و Validate روی این commit موفق‌اند؛ Lint در حال اجراست.
+- Permission regression job پیش از اجرای تست‌ها متوقف شد: نصب Chromium به‌علت پاسخ `403 Forbidden` از مخزن `packages.microsoft.com` و خطای apt با کد 100 شکست خورد. این نتیجه RED رفتاری محسوب نمی‌شود.
+- Browser/Visual کامل روی همین commit در حال اجراست؛ هنوز نتیجهٔ تست جعل هویت قابل ادعا نیست.
+- اجرای قبلی Browser/Visual روی head پیشین PR #75 با commit جدید لغو شد؛ در لاگ آن پیش از لغو تعداد زیادی تست desktop/mobile علامت fail خوردند، اما چون job قبل از گزارش نهایی لغو شد، خطاهای قطعی و تعداد نهایی شکست‌ها مشخص نیست. باید نتیجهٔ اجرای کامل روی head تازه ملاک قرار گیرد.
+
+### اصلاح مجدد navigation تست انتخاب — 2026-12-15
+- Browser روی commit `57667be2c4bff263aaabb3d369113f694f88c23d` همچنان پیش از assertionهای انتخاب، روی `.home-menu` timeout شد؛ re-render صفحه به‌تنهایی منو را در fixture این تست ایجاد نکرد.
+- setup در commit `f51aef7d9cf9701b7dd6d09f640c28c5340e6160` به route settings همراه با render صریح تغییر کرد؛ هیچ assertion مربوط به انتخاب حذف نشده است.
+- Unit، Lint و Validate روی این head موفق‌اند؛ Browser/Visual run `49595121779` هنوز در حال اجراست.
+- تا وقتی اجرای تازه از navigation عبور نکند، شکست قابلیت انتخاب کاربران را RED محصول محسوب نکن.
+
+### نتیجهٔ RED و اصلاح هویت مدیر در PR #75
+- روی head `a34d20ae409269c8d7a8eb02ea4a0cdbfd5f37a5`، Permission regression واقعاً اجرا شد: 26 passed و تست جدید جعل هویت در Desktop شکست خورد؛ مقدار مورد انتظار `false` بود اما عملیات مستقیم `true` برگرداند. این RED رفتاری قطعی است.
+- علت: `getPersistedAdministrator()` فقط وجود actor در داده و داشتن مجوز settings را بررسی می‌کرد؛ تطبیق actor با `currentUser()` انجام نمی‌شد. عملیات مستقیم deactivate/restore نیز همین مسیر را دور می‌زدند.
+- اصلاح در commit `0264ee0e74588330866c91ee5b00491a7f6c2d9e`: actor باید همان حساب واردشده باشد؛ مدیر از دادهٔ پایدار دوباره resolve و فعال‌بودن او بررسی می‌شود. عملیات deactivate/restore نیز از همین helper استفاده می‌کنند.
+- تست گسترش یافت تا جعل هویت در deactivate، restore و bulk action را پوشش دهد؛ commit تست `bb9468ce59b480081cb43d34bfe592c6aa0a7457`.
+- Unit/Lint/Validate برای head تازه در صف اجرا هستند؛ نتیجهٔ GREEN هنوز ثبت نشده است. Browser و permission regression تازه باید همین تست‌ها را دوباره اجرا کنند.
+
+### تأیید اصلاح جعل هویت و آخرین CI — 2026-12-15
+- **PR #75** head `bb9468ce59b480081cb43d34bfe592c6aa0a7457`: Unit، Lint و Validate موفق؛ Permission regression موفق. تست جعل هویت در deactivate، restore و bulk سبز است. در همین اجرای focused یک تست audit بار اول fail و در retry موفق شد؛ باید flakiness آن زیر نظر بماند. Browser/Visual کامل run `49595418559` هنوز در حال اجراست.
+- اجرای focused پیش از این روی head `a34d20a`، RED مورد انتظار را ثبت کرده بود: actor جعلیِ مدیر، عملیات مستقیم را موفق می‌کرد. اصلاح در `0264ee0e74588330866c91ee5b00491a7f6c2d9e` و گسترش تست restore در `bb9468ce59b480081cb43d34bfe592c6aa0a7457` ثبت شد.
+- **PR #85** head `ec3b0cb59a604b633825a7f03a66b91a37b637d6`: fixture کاربران اکنون status فعال دارد؛ Unit، Lint و Validate موفق‌اند؛ Browser/Visual run `49595632326` در حال اجراست.
+- **PR #86** head `373a63e9e748b82e1fe7c56bcf69fb099c40ea84`: Unit، Lint و Validate موفق‌اند.
+- PR #84 همچنان روی head `051fa3b4768144117fe58c0bfc0cc88093b7ba89` هر چهار gate را پاس کرده است.
+- هیچ PR ادغام نشده و هیچ تغییری مستقیم روی main انجام نشده است.
+
+
+### بازبینی مستقل وضعیت مخزن — 2026-12-16
+
+این بخش بر اساس API زندهٔ GitHub و workflowهای متصل به SHAهای جاری بررسی شده است؛ وضعیت‌های «در حال اجرا» در یادداشت قبلی با نتایج نهایی زیر جایگزین می‌شوند.
+
+- **PR #84** — head `051fa3b4768144117fe58c0bfc0cc88093b7ba89`: Unit، Lint، Validate و Browser/Visual همگی موفق‌اند (runهای 49594234733، 49594234362، 49594234513 و 49594234627).
+- **PR #85** — head `ec3b0cb59a604b633825a7f03a66b91a37b637d6`: Unit، Lint و Validate موفق‌اند؛ Browser/Visual در run شمارهٔ 49595632326 شکست خورده است. شکست در مرحلهٔ اجرای Playwright رخ داده، نه نصب وابستگی‌ها. علت دقیق assertion از خلاصهٔ job قابل استخراج نیست؛ پیش از اصلاح باید trace/HTML report همان run بررسی شود. این نتیجه را نباید به‌عنوان شکست قابلیت انتخاب کاربران تفسیر کرد.
+- **PR #75** — head `bb9468ce59b480081cb43d34bfe592c6aa0a7457`: Unit، Lint، Validate و permission regression موفق‌اند؛ Browser/Visual در run شمارهٔ 49595418559 شکست خورده است. اجرای Playwright آغاز شده و نصب وابستگی‌ها موفق بوده؛ خطای دقیق تست از metadata job مشخص نیست و باید artifactهای trace/report بررسی شوند. PR هنوز gate کامل ندارد.
+- **PR #83** — head `f4bb43babe0db4e49f517ff4a8355e73b01e54b8`: Unit، Lint و Validate موفق؛ Browser/Visual شکست مورد انتظار نشان می‌دهد APIهای lifecycle هنوز در base یعنی main حضور ندارند. این PR تستی باید همراه پیاده‌سازی وابسته و با ترتیب صحیح بررسی شود.
+- **PR #86** — head `393c3671e01551ea58b5db9a1eb28b2f7a48dfe3`: هر سه workflow مربوط به مستندات (Unit، Lint، Validate) موفق‌اند؛ Browser به‌دلیل تغییر مستندات اجرا نشده است.
+- **PR #80** در snapshot قبلی هر چهار gate را گذرانده؛ PR #84 نیز تمام gateهای خود را سبز کرده است. با این حال هیچ PR در این نوبت merge نشد.
+- **main** همچنان روی `382328be1e6eb72c3ffc79ba9cdd3abd861aa54e` مشاهده شد. هیچ نوشتنی روی main انجام نشده است.
+
+### تصمیم مرحله‌ای بعد
+
+1. برای PR #75 و #85 artifactهای Browser/Visual (trace، screenshot و HTML report) بررسی و نخستین خطای واقعی Playwright ثبت شود؛ از حدس‌زدن علت یا تغییر کد بدون RED معتبر خودداری شود.
+2. PR #84 به‌عنوان پیاده‌سازی lifecycle با چهار gate سبز آمادهٔ بازبینی انسانی است؛ merge خودکار انجام نشود.
+3. PR #83 تا زمانی که base دارای APIهای lifecycle نیست، به‌تنهایی معیار شکست محصول نیست.
+4. Task 3 و audit در PR #75 قبلاً ادغام محتوایی شده‌اند؛ کار تکراری ایجاد نشود. پس از تعیین تکلیف browser gateها، مرحلهٔ بعدی برنامه روی یک قابلیت مستقل و با تست رفتاری مقدماتی آغاز شود.
+5. هیچ تستی حذف یا تضعیف نشود، دادهٔ واقعی تغییر نکند و عملیات مخرب یا حذف دائمی انجام نشود.
