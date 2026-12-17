@@ -169,8 +169,9 @@ test('user list supports selecting multiple users and clearing the selection', a
     d.settings.requireLogin = false;
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
-  // Open the settings route and render it explicitly after replacing the persisted fixture.
-  await page.evaluate(() => { route = 'settings'; render(); });
+  // Follow the same user-visible navigation path as the existing settings workflows.
+  await page.locator('.home-menu').click();
+  await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   await expect(page.locator('#settingsHome')).toBeVisible();
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
