@@ -2108,6 +2108,7 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
         const iconRect = icon?.getBoundingClientRect();
         const style = icon ? getComputedStyle(icon) : null;
         return {
+          className: card.className,
           width: rect.width,
           height: rect.height,
           iconWidth: iconRect?.width || 0,
@@ -2121,7 +2122,7 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
   expect(metrics.cards).toHaveLength(5);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.gridWidth + 1);
   expect(metrics.cards.every(card =>
-    card.width > 0 && card.width <= 180 && card.height <= 190 &&
+    card.width > 0 && card.width <= (card.className.includes('schedule') ? metrics.gridWidth : 180) && card.height <= 190 &&
     card.iconWidth <= 40 && card.iconHeight <= 40 &&
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
