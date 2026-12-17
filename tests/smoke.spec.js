@@ -2053,7 +2053,11 @@ test('settings route renders its storage summary without runtime reference error
     route = 'settings';
     render();
   });
-  await page.getByRole('button', { name: /داده و پشتیبان/ }).click();
+  const storageSection = page.locator('#app button').filter({ hasText: 'داده و پشتیبان' });
+  await expect(storageSection).toHaveCount(1);
+  await storageSection.scrollIntoViewIfNeeded();
+  await expect(storageSection).toBeVisible();
+  await storageSection.click();
   expect(runtimeErrors).toEqual([]);
   await expect(page.locator('#storBody')).toBeVisible();
 });
