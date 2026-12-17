@@ -170,8 +170,7 @@ test('user list supports selecting multiple users and clearing the selection', a
     if (!(await Store.save())) throw new Error('bulk selection fixture could not be saved');
   });
   // Follow the same user-visible navigation path as the existing settings workflows.
-  await page.locator('.home-menu').click();
-  await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await expect(page.locator('#settingsHome')).toBeVisible();
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
 
