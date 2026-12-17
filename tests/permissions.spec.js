@@ -20,11 +20,7 @@ test('permission role matrix remains stable for all existing roles', async ({ pa
     data.currentUserId = 'unknown-user';
     const unknownRole = permissions.map(permission => can(permission));
     const unknownCapability = can('not-a-real-capability');
-    data.users = [];
-    data.currentUserId = null;
-    data.settings.requireLogin = true;
-    const missingUser = permissions.map(permission => can(permission));
-    return { matrix, unknownRole, unknownCapability, missingUser };
+    return { matrix, unknownRole, unknownCapability };
   });
 
   expect(result.matrix).toEqual({
@@ -52,8 +48,19 @@ test('permission role matrix remains stable for all existing roles', async ({ pa
   expect(result.unknownRole.every(Boolean)).toBe(false);
   expect(result.unknownRole.some(Boolean)).toBe(false);
   expect(result.unknownCapability).toBe(false);
-  expect(result.missingUser.every(Boolean)).toBe(false);
-  expect(result.missingUser.some(Boolean)).toBe(false);
+});
+
+test('permission checks deny every capability when no user is authenticated', async ({ page }) => {
+  await page.goto('/');
+  const permissions = await page.evaluate(() => {
+    const data = Store.get();
+    data.users = [];
+    data.currentUserId = null;
+    data.settings.requireLogin = true;
+    return ['home', 'attend', 'fees', 'members', 'settings', 'delete', 'backup']
+      .map(permission => can(permission));
+  });
+  expect(permissions.some(Boolean)).toBe(false);
 });
 
 test('permission checks block direct sensitive actions for support users', async ({ page }) => {
