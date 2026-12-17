@@ -25,3 +25,15 @@ Live multi-device sync is intentionally not simulated by GitHub commits or stati
 - encryption in transit, retention rules, and a privacy review.
 
 Do not connect real group data to a backend until these controls are designed and tested.
+
+
+## Session selection and attendance helpers
+
+The legacy UI uses shared helpers exposed by `js/app.js`:
+- `validSessionKey` validates canonical Jalali `YYYY-MM-DD` keys against real month lengths.
+- `sessionSel` prefers a valid visible session selector, then the saved `_lastSession`.
+- `curKey` resolves the next scheduled class, then the selected session, then today's Jalali key.
+- `curFeeKey` follows the selected session before the next scheduled session.
+- `absCount` counts only explicit `absent` attendance states, preferring round two when present.
+
+These helpers are shared by attendance, fees, supporter reports, homework, and dashboards. Keep their behavior covered by browser tests on both desktop and mobile.
