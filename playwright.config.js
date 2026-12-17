@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
-  grep: /focus mode setting rolls back and reports failure when async persistence fails|session helpers validate Jalali keys and prefer the visible selection|curKey resolves the next scheduled extra session|absCount counts only explicit absent states across valid sessions|curFeeKey follows the selected session before the next scheduled class/,
+  grep: /focus mode setting rolls back and reports failure when async persistence fails|session helpers validate Jalali keys and prefer the visible selection|validSessionKey accepts real Jalali dates and rejects impossible dates|curKey resolves the next scheduled extra session|absCount counts only explicit absent states across valid sessions|curFeeKey follows the selected session before the next scheduled class/,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   use: {
