@@ -2037,18 +2037,22 @@ test('focus mode setting rolls back and reports failure when async persistence f
 });
 
 
-test('home route renders when no class schedule is configured', async ({ page }) => {
+test('home route renders without runtime reference errors', async ({ page }) => {
+  const runtimeErrors = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#app .home-android-head')).toBeVisible();
-  await expect(page.locator('#app')).not.toContainText('⚠️ خطا');
+  expect(runtimeErrors).toEqual([]);
 });
 
-test('settings route renders its storage summary without runtime errors', async ({ page }) => {
+test('settings route renders its storage summary without runtime reference errors', async ({ page }) => {
+  const runtimeErrors = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
   await page.goto('/');
   await page.evaluate(() => {
     route = 'settings';
     render();
   });
-  await expect(page.locator('#app')).not.toContainText('⚠️ خطا');
   await expect(page.locator('#storBody')).toBeVisible();
+  expect(runtimeErrors).toEqual([]);
 });
