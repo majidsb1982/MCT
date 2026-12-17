@@ -189,7 +189,7 @@ test('user list supports selecting multiple users and clearing the selection', a
 
 test('user form saves a new role and four-digit PIN', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.home-menu').click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   await page.locator(".settings-shortcut[data-settings-group='people']").click();
   await page.locator('#btnAddUser').click();
@@ -570,7 +570,7 @@ test('legacy backup restore reapplies migration defaults without losing member d
   page,
 }) => {
   await page.goto('/');
-  await page.locator('.home-menu').click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   const legacy = {
     v: 3,
@@ -660,7 +660,7 @@ test('weekly class schedule rejects invalid time ranges and accepts valid times'
   page,
 }) => {
   await page.goto('/');
-  await page.locator('.home-menu').click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
 
   await page.locator(".settings-shortcut[data-settings-group='calendar']").click();
@@ -725,7 +725,7 @@ test('settings opens categorized panels, supports Escape, and restores shortcut 
   page,
 }) => {
   await page.goto('/');
-  await page.locator('.home-menu').click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   await expect(page.locator('.settings-shortcut')).toHaveCount(6);
   const calendarShortcut = page.locator(".settings-shortcut[data-settings-group='calendar']");
@@ -740,7 +740,7 @@ test('settings opens categorized panels, supports Escape, and restores shortcut 
 
 test('class date picker displays and stores a Jalali date', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.home-menu').click();
+  await page.locator('#nav button[aria-label="تنظیمات"]').click();
   await page.getByRole('button', { name: /تنظیمات برنامه/ }).click();
   await page.locator(".settings-shortcut[data-settings-group='calendar']").click();
   await page.locator('#cDate').click();
