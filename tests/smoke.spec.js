@@ -2035,3 +2035,154 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
 });
+
+
+
+test('user lifecycle operations roll back in-memory state when persistence fails', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = false;
+    data.users = [
+      { id: 'rollback-admin', name: 'مدیر بازگشت', role: 'admin', status: 'active' },
+      { id: 'rollback-follow', name: 'پیگیر بازگشت', role: 'follow', status: 'active' },
+    ];
+    data.currentUserId = 'rollback-admin';
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') {
+      return { available: false };
+    }
+    const originalSave = Store.save;
+    // Simulate storage rejection without persisting or replacing the fixture.
+    Store.save = async () => false;
+    try {
+      const deactivateResult = await deactivateUser('rollback-follow', 'rollback-admin');
+      const afterDeactivate = Store.get().users.find(user => user.id === 'rollback-follow');
+      afterDeactivate.status = 'inactive';
+      afterDeactivate.deactivatedAt = 'prior-timestamp';
+      afterDeactivate.deactivatedBy = 'prior-actor';
+      const restoreResult = await restoreUser('rollback-follow', 'rollback-admin');
+      const afterRestore = Store.get().users.find(user => user.id === 'rollback-follow');
+      return {
+        available: true,
+        deactivateResult,
+        deactivateRolledBack: afterDeactivate.status === 'active' && !afterDeactivate.deactivatedAt,
+        restoreResult,
+        restoreRolledBack: afterRestore.status === 'inactive' &&
+          afterRestore.deactivatedAt === 'prior-timestamp' &&
+          afterRestore.deactivatedBy === 'prior-actor',
+      };
+    } finally {
+      Store.save = originalSave;
+    }
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.deactivateResult).toBe(false);
+  expect(result.deactivateRolledBack).toBe(true);
+  expect(result.restoreResult).toBe(false);
+  expect(result.restoreRolledBack).toBe(true);
+});
+
+test('user lifecycle deactivation is soft, blocks the final admin, and restores the same identity', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const d = Store.get();
+    d.settings.requireLogin = false;
+    d.users = [
+      { id: 'life-admin', name: 'مدیر چرخه', role: 'admin', status: 'active' },
+      { id: 'life-follow', name: 'پیگیر چرخه', role: 'follow', status: 'active' },
+    ];
+    d.currentUserId = 'life-admin';
+    await Store.save();
+    if (typeof deactivateUser !== 'function' || typeof restoreUser !== 'function') return { available: false };
+    const blocked = await deactivateUser('life-admin', 'life-admin');
+    const deactivated = await deactivateUser('life-follow', 'life-admin');
+    const afterDeactivate = Store.get().users.find(u => u.id === 'life-follow');
+    const retained = !!afterDeactivate && afterDeactivate.status === 'inactive';
+    const restored = await restoreUser('life-follow', 'life-admin');
+    const afterRestore = Store.get().users.find(u => u.id === 'life-follow');
+    return {
+      available: true, blocked, deactivated,
+      retained,
+      restored,
+      sameIdentity: afterRestore?.id === 'life-follow' && afterRestore?.role === 'follow' && afterRestore?.status === 'active',
+    };
+  });
+  expect(result.available, 'lifecycle operations should be exposed').toBe(true);
+  expect(result.blocked).toBe(false);
+  expect(result.deactivated).toBe(true);
+  expect(result.retained).toBe(true);
+  expect(result.restored).toBe(true);
+  expect(result.sameIdentity).toBe(true);
+});
+
+
+test('successful user deactivation records a minimal sanitized administrative audit event', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = false;
+    data.users = [
+      { id: 'audit-admin', name: 'مدیر ممیزی', role: 'admin', status: 'active' },
+      {
+        id: 'audit-follow',
+        name: 'پیگیر ممیزی',
+        role: 'follow',
+        status: 'active',
+        pin: '2468',
+        pinHash: { h: 'private-hash', s: 'private-salt', i: 210000 },
+        privateNote: 'یادداشت خصوصی نباید وارد ممیزی شود',
+      },
+    ];
+    data.currentUserId = 'audit-admin';
+    await Store.save();
+    const ok = await deactivateUser('audit-follow', 'audit-admin');
+    return { ok, events: Store.get().adminAuditLog || [] };
+  });
+
+  expect(result.ok).toBe(true);
+  expect(result.events).toHaveLength(1);
+  expect(result.events[0]).toMatchObject({
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-follow'],
+    before: { status: 'active', role: 'follow' },
+    after: { status: 'inactive', role: 'follow' },
+    outcome: 'success',
+  });
+  expect(result.events[0].occurredAt).toBeTruthy();
+  const serialized = JSON.stringify(result.events[0]);
+  expect(serialized).not.toContain('2468');
+  expect(serialized).not.toContain('private-hash');
+  expect(serialized).not.toContain('private-salt');
+  expect(serialized).not.toContain('یادداشت خصوصی');
+});
+
+test('failed user deactivation does not create a successful administrative audit event', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const data = Store.get();
+    data.settings.requireLogin = false;
+    data.users = [
+      { id: 'audit-admin', name: 'مدیر ممیزی', role: 'admin', status: 'active' },
+      { id: 'audit-follow', name: 'پیگیر ممیزی', role: 'follow', status: 'active' },
+    ];
+    data.currentUserId = 'audit-admin';
+    await Store.save();
+    const save = Store.save;
+    Store.save = async () => false;
+    let ok;
+    try {
+      ok = await deactivateUser('audit-follow', 'audit-admin');
+    } finally {
+      Store.save = save;
+    }
+    const current = Store.get();
+    return {
+      ok,
+      status: current.users.find(user => user.id === 'audit-follow').status,
+      successfulEvents: (current.adminAuditLog || []).filter(event => event.outcome === 'success'),
+    };
+  });
+
+  expect(result).toEqual({ ok: false, status: 'active', successfulEvents: [] });
+});
