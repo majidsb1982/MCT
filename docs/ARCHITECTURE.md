@@ -7,7 +7,8 @@ The app is a dependency-light static web application. `index.html` loads these f
 1. `js/core.js` — calendar, local storage, shared helpers
 2. `js/pages.js` — page rendering
 3. `js/features.js` — feature helpers
-4. `js/app.js` — permissions, event wiring, routing and bootstrap
+4. `js/modules/schedule.js` — pure weekly/extra-session scheduling logic and legacy UI bridge
+5. `js/app.js` — permissions, event wiring, routing and bootstrap
 
 `sw.js` caches the app shell for offline use. When changing local asset paths, update both `index.html` and the service-worker shell list, and increment the cache name.
 
@@ -25,3 +26,10 @@ Live multi-device sync is intentionally not simulated by GitHub commits or stati
 - encryption in transit, retention rules, and a privacy review.
 
 Do not connect real group data to a backend until these controls are designed and tested.
+
+
+## Local role permissions and security boundary
+
+The four local roles (`admin`, `support`, `follow`, and `view`) are mapped through `ROLE_PERMS`. `getEffectivePermissions(user, data)` returns a boolean capability map and `canUser(user, capability, data)` performs a fail-closed capability check. Unknown roles, unknown capabilities, and absent authenticated users receive no capabilities. The built-in local admin fallback is available only when login is not required and no user records exist.
+
+These checks protect application actions and user experience within the current browser session. They are **not server-side authorization**: a person with access to the same device, browser developer tools, or local storage may inspect or alter local state. Do not treat local PINs or role flags as protection for sensitive multi-user data. Production multi-user deployment requires authenticated identities and server-side authorization on every read and write, as described in the synchronization roadmap.
