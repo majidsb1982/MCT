@@ -2,9 +2,9 @@ name: MCT Browser and Visual Checks
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "ci/**"]
+    branches: [main, "feature/**", "fix/**", "ci/**", "test/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "test/**"]
     paths:
       - 'index.html'
       - 'css/**'
