@@ -2035,3 +2035,20 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
 });
+
+
+test('home route renders when no class schedule is configured', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
+  await expect(page.locator('#app')).not.toContainText('⚠️ خطا');
+});
+
+test('settings route renders its storage summary without runtime errors', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    route = 'settings';
+    render();
+  });
+  await expect(page.locator('#app')).not.toContainText('⚠️ خطا');
+  await expect(page.locator('#storBody')).toBeVisible();
+});
