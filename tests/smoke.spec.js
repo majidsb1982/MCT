@@ -2057,7 +2057,8 @@ test('settings route renders its storage summary without runtime reference error
   await expect(storageSection).toHaveCount(1);
   await storageSection.scrollIntoViewIfNeeded();
   await expect(storageSection).toBeVisible();
-  await storageSection.click();
+  await storageSection.focus();
+  await storageSection.press('Enter');
   expect(runtimeErrors).toEqual([]);
   await expect(page.locator('#storBody')).toBeVisible();
 });
