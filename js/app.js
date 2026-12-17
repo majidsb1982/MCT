@@ -591,6 +591,52 @@ function waMsg(phone, text) {
   window.open(full, '_blank');
 }
 /* ساعت کلاس برای یک جلسه مشخص — متن پیام‌ها باید با همان جلسهٔ انتخاب‌شده بخواند */
+function validSessionKey(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const [year, month, day] = key.split('-').map(Number);
+  return (
+    year >= 1 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= Jalali.mLen(year, month)
+  );
+}
+
+function sessionSel() {
+  const data = Store.get();
+  const select = document.querySelector('[name="session-select"]');
+  const visible = select && select.value;
+  if (validSessionKey(visible)) return visible;
+  return validSessionKey(data._lastSession) ? data._lastSession : '';
+}
+
+function curKey() {
+  const scheduled = typeof nextClass === 'function' ? nextClass() : null;
+  if (scheduled && validSessionKey(scheduled.key)) return scheduled.key;
+  const selected = sessionSel();
+  if (selected) return selected;
+  const today = Jalali.toKey(Jalali.today());
+  return validSessionKey(today) ? today : '';
+}
+
+function absCount(memberId) {
+  if (memberId == null || memberId === '') return 0;
+  const data = Store.get();
+  const sessions = data.sessions && typeof data.sessions === 'object' ? data.sessions : {};
+  return Object.keys(sessions)
+    .filter(validSessionKey)
+    .reduce((count, key) => {
+      const entry = sessions[key] && sessions[key][memberId] ? sessions[key][memberId] : {};
+      const status = entry.p2 || entry.p1;
+      return count + (status === 'absent' ? 1 : 0);
+    }, 0);
+}
+
+function curFeeKey() {
+  return sessionSel() || curKey();
+}
+
 function sessionScheduleFor(key) {
   const d = Store.get();
   if (!key || !validSessionKey(key)) return { time: '' };
@@ -3675,12 +3721,19 @@ function delGroup(g) {
 }
 
 /* ============ روتر ============ */
+const NAV_ICONS = {
+  home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  members: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.4M17 14h.5a4 4 0 0 1 4 4v2"/></svg>',
+  attend: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18m-13 6 2 2 5-5"/></svg>',
+  fees: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-5 5h2"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8z"/></svg>',
+};
 const NAV = [
-  ['home', 'خانه', ICONS.home],
-  ['members', 'اعضا', ICONS.users],
-  ['attend', 'حضور', ICONS.check],
-  ['fees', 'شهریه', ICONS.coin],
-  ['settings', 'تنظیمات', '⚙'],
+  ['home', 'خانه', NAV_ICONS.home],
+  ['members', 'اعضا', NAV_ICONS.members],
+  ['attend', 'حضور', NAV_ICONS.attend],
+  ['fees', 'شهریه', NAV_ICONS.fees],
+  ['settings', 'تنظیمات', NAV_ICONS.settings],
 ];
 function decorateHelpHints(root) {
   root = root || document;
