@@ -2035,3 +2035,30 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
 });
+
+
+test('home route renders without runtime reference errors', async ({ page }) => {
+  const runtimeErrors = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
+  await page.goto('/');
+  expect(runtimeErrors).toEqual([]);
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
+});
+
+test('settings route renders its storage summary without runtime reference errors', async ({ page }) => {
+  const runtimeErrors = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => {
+    route = 'settings';
+    render();
+  });
+  const storageSection = page.locator('#app button').filter({ hasText: 'داده و پشتیبان' });
+  await expect(storageSection).toHaveCount(1);
+  await storageSection.scrollIntoViewIfNeeded();
+  await expect(storageSection).toBeVisible();
+  await storageSection.focus();
+  await storageSection.press('Enter');
+  expect(runtimeErrors).toEqual([]);
+  await expect(page.locator('#storBody')).toBeVisible();
+});
