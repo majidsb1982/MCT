@@ -592,7 +592,7 @@ function waMsg(phone, text) {
 }
 /* ساعت کلاس برای یک جلسه مشخص — متن پیام‌ها باید با همان جلسهٔ انتخاب‌شده بخواند */
 function validSessionKey(key) {
-  if (typeof key !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return false;
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
   const [year, month, day] = key.split('-').map(Number);
   return (
     year >= 1 &&
