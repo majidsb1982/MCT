@@ -1444,17 +1444,21 @@ test('storage card shows real browser quota via Storage Quota API', async ({ pag
   await expect(page.locator('#storBody')).toContainText('فضای واقعی مصرفی', { timeout: 7000 });
 });
 
-test('service worker activates with reminder handlers and cache v130', async ({ page }) => {
+test('service worker activates with reminder handlers and cache v137', async ({ page }) => {
   await page.goto('/');
   const info = await page.evaluate(async () => {
     try {
       const reg = await navigator.serviceWorker.ready;
-      return reg.active ? reg.active.state : 'none';
+      return {
+        state: reg.active ? reg.active.state : 'none',
+        cacheNames: await caches.keys()
+      };
     } catch (e) {
-      return 'err:' + e.message;
+      return { state: 'err', cacheNames: [] };
     }
   });
-  expect(['activated', 'activating', 'installing']).toContain(info);
+  expect(['activated', 'activating', 'installing']).toContain(info.state);
+  expect(info.cacheNames).toContain('mct-v137');
 });
 
 test('no Content-Security-Policy violations on load', async ({ page }) => {
