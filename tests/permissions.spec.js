@@ -103,6 +103,7 @@ test('permission boundary keeps private notes out of supporter reports', async (
     data.members = [{
       id: 'member-private-note',
       name: 'عضو نمونه',
+      careFlag: true,
       privateNote: 'PRIVATE-CLINICAL-NOTE-DO-NOT-SHARE',
       needs: []
     }];
