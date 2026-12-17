@@ -121,6 +121,10 @@ function buildNavHTML() {
   return NAV.filter(n => can(n[0]))
     .map(n => {
       let badge = '';
+      const icon =
+        typeof n[2] === 'string' && n[2].trim()
+          ? n[2]
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4m0 4h.01"/></svg>';
       if (n[0] === 'attend' && badges.attend > 0)
         badge = '<i class="nav-badge">' + Jalali.toFa(badges.attend) + '</i>';
       if (n[0] === 'fees' && badges.fees > 0)
@@ -135,7 +139,7 @@ function buildNavHTML() {
         '" aria-current="' +
         (route === n[0] ? 'page' : 'false') +
         '">' +
-        n[2] +
+        icon +
         badge +
         '<span>' +
         n[1] +
