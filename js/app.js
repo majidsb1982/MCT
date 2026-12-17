@@ -2479,21 +2479,52 @@ function workflowStripHTML() {
 
 function currentUser() {
   const d = Store.get();
-  if (!d.users || !d.users.length) return { id: 'u-admin', name: 'مدیر', role: 'admin' };
+  if (!Array.isArray(d.users) || !d.users.length) {
+    if (d.settings && d.settings.requireLogin) return null;
+    return { id: 'u-admin', name: 'مدیر', role: 'admin' };
+  }
   if (d.currentUserId) {
-    const u = d.users.find(x => x.id === d.currentUserId);
+    const u = d.users.find(x => x && x.id === d.currentUserId);
     if (u) return u;
   }
   // if login not required, default first admin or first user
-  if (!d.settings.requireLogin) return d.users.find(x => x.role === 'admin') || d.users[0];
+  if (!d.settings.requireLogin) return d.users.find(x => x && x.role === 'admin') || d.users[0];
   return null;
 }
+
+function getEffectivePermissions(user, data = Store.get()) {
+  const capabilities = Object.keys(ROLE_PERMS.admin);
+  const denied = Object.fromEntries(capabilities.map(capability => [capability, false]));
+  if (!user || typeof user !== 'object' || !data || typeof data !== 'object') return denied;
+
+  const users = Array.isArray(data.users) ? data.users : [];
+  const isRegistered = users.some(candidate => candidate && candidate.id === user.id);
+  const isDefaultAdmin =
+    users.length === 0 &&
+    !(data.settings && data.settings.requireLogin) &&
+    user.id === 'u-admin' &&
+    user.role === 'admin';
+  if (!isRegistered && !isDefaultAdmin) return denied;
+
+  if (!Object.prototype.hasOwnProperty.call(ROLE_PERMS, user.role)) return denied;
+  const rolePermissions = ROLE_PERMS[user.role];
+  return Object.fromEntries(
+    capabilities.map(capability => [capability, rolePermissions[capability] === 1])
+  );
+}
+
+function canUser(user, capability, data = Store.get()) {
+  if (typeof capability !== 'string' ||
+      !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, capability)) return false;
+  const permissions = getEffectivePermissions(user, data);
+  if (capability === 'more' || capability === 'reports') {
+    return !!(permissions.more || permissions.reports || permissions.home || permissions.help);
+  }
+  return permissions[capability] === true;
+}
+
 function can(perm) {
-  const u = currentUser();
-  if (!u) return false;
-  const p = ROLE_PERMS[u.role] || ROLE_PERMS.view;
-  if (perm === 'more' || perm === 'reports') return !!(p.more || p.reports || p.home || p.help);
-  return !!p[perm];
+  return canUser(currentUser(), perm, Store.get());
 }
 function requirePerm(perm, msg) {
   if (can(perm)) return true;
