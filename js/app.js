@@ -591,6 +591,52 @@ function waMsg(phone, text) {
   window.open(full, '_blank');
 }
 /* ساعت کلاس برای یک جلسه مشخص — متن پیام‌ها باید با همان جلسهٔ انتخاب‌شده بخواند */
+function validSessionKey(key) {
+  if (typeof key !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) return false;
+  const [year, month, day] = key.split('-').map(Number);
+  return (
+    year >= 1 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= Jalali.mLen(year, month)
+  );
+}
+
+function sessionSel() {
+  const data = Store.get();
+  const select = document.querySelector('[name="session-select"]');
+  const visible = select && select.value;
+  if (validSessionKey(visible)) return visible;
+  return validSessionKey(data._lastSession) ? data._lastSession : '';
+}
+
+function curKey() {
+  const scheduled = typeof nextClass === 'function' ? nextClass() : null;
+  if (scheduled && validSessionKey(scheduled.key)) return scheduled.key;
+  const selected = sessionSel();
+  if (selected) return selected;
+  const today = Jalali.toKey(Jalali.today());
+  return validSessionKey(today) ? today : '';
+}
+
+function absCount(memberId) {
+  if (memberId == null || memberId === '') return 0;
+  const data = Store.get();
+  const sessions = data.sessions && typeof data.sessions === 'object' ? data.sessions : {};
+  return Object.keys(sessions)
+    .filter(validSessionKey)
+    .reduce((count, key) => {
+      const entry = sessions[key] && sessions[key][memberId] ? sessions[key][memberId] : {};
+      const status = entry.p2 || entry.p1;
+      return count + (status === 'absent' ? 1 : 0);
+    }, 0);
+}
+
+function curFeeKey() {
+  return sessionSel() || curKey();
+}
+
 function sessionScheduleFor(key) {
   const d = Store.get();
   if (!key || !validSessionKey(key)) return { time: '' };
