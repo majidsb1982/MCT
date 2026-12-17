@@ -75,7 +75,7 @@ test('permission checks block direct sensitive actions for support users', async
       before,
       deletionToast,
       formToast,
-      modalVisible: !!document.querySelector('.modal')
+      modalVisible: !!document.querySelector('.modal-overlay')
     };
   });
 
