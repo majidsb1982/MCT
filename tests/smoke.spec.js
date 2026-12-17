@@ -2041,8 +2041,8 @@ test('home route renders without runtime reference errors', async ({ page }) => 
   const runtimeErrors = [];
   page.on('pageerror', error => runtimeErrors.push(error.message));
   await page.goto('/');
-  await expect(page.locator('#app .home-android-head')).toBeVisible();
   expect(runtimeErrors).toEqual([]);
+  await expect(page.locator('#app .home-android-head')).toBeVisible();
 });
 
 test('settings route renders its storage summary without runtime reference errors', async ({ page }) => {
@@ -2053,6 +2053,6 @@ test('settings route renders its storage summary without runtime reference error
     route = 'settings';
     render();
   });
-  await expect(page.locator('#storBody')).toBeVisible();
   expect(runtimeErrors).toEqual([]);
+  await expect(page.locator('#storBody')).toBeVisible();
 });
