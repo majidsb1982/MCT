@@ -13,22 +13,10 @@ test('session helpers validate Jalali keys and prefer the visible selection', as
     document.body.appendChild(select);
     const visible = sessionSel();
     select.remove();
-    return {
-      valid: validSessionKey('1405-09-24'),
-      invalidMonth: validSessionKey('1405-13-01'),
-      invalidDay: validSessionKey('1405-09-32'),
-      stored,
-      visible
-    };
+    return { stored, visible };
   });
 
-  expect(result).toEqual({
-    valid: true,
-    invalidMonth: false,
-    invalidDay: false,
-    stored: '1405-09-24',
-    visible: '1405-09-25'
-  });
+  expect(result).toEqual({ stored: '1405-09-24', visible: '1405-09-25' });
 });
 
 test('curKey resolves the next scheduled extra session', async ({ page }) => {
@@ -70,4 +58,15 @@ test('curFeeKey follows the selected session before the next scheduled class', a
     return curFeeKey();
   });
   expect(result).toBe('1405-09-24');
+});
+
+test('validSessionKey accepts real Jalali dates and rejects impossible dates', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => ({
+    valid: validSessionKey('1405-09-24'),
+    invalidMonth: validSessionKey('1405-13-01'),
+    invalidDay: validSessionKey('1405-09-32'),
+    invalidShape: validSessionKey('1405/09/24')
+  }));
+  expect(result).toEqual({ valid: true, invalidMonth: false, invalidDay: false, invalidShape: false });
 });
