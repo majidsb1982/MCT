@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
-  grep: /focus mode setting rolls back and reports failure when async persistence fails|permission role matrix remains stable for all existing roles|permission checks block direct sensitive actions for support users|permission boundary keeps private notes out of supporter reports/,
+  grep: /focus mode setting rolls back and reports failure when async persistence fails|permission role matrix remains stable for all existing roles|permission checks deny every capability when no user is authenticated|permission checks block direct sensitive actions for support users|permission boundary keeps private notes out of supporter reports/,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   use: {
