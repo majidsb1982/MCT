@@ -513,3 +513,14 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - وضعیت فعلی workflowها مجدداً بررسی شد: PR #85 Browser run `50015945803` و PR #100 Browser run `50016208077` همچنان in_progress هستند؛ jobهای مربوط در step اجرای کامل Playwright مانده‌اند. Unit/Lint/Validate هر دو PR موفق‌اند. لاگ job در این لحظه به‌علت پاسخ BlobNotFound قابل بازیابی نبود؛ نتیجهٔ Browser همچنان نامعلوم است.
 - PR #99 در زمان این بررسی open، غیر draft و `mergeable=true` است؛ Unit/Lint/Validate روی head `0ab6492b8202ac38828024dc66359d23fe874cb8` موفق‌اند.
 - هیچ PR ادغام نشده، main تغییر نکرده، تستی حذف یا تضعیف نشده و دادهٔ واقعی کاربر دست‌نخورده باقی مانده است.
+
+
+
+### بررسی مجدد اجرای Browser و وضعیت PRها — 2026-12-17 (09:16 UTC)
+- PR #85 روی head `c54786eacd58b46eaeb76c3ea19ca590344d1531` باز و mergeable است. Unit `50015945748`، Lint `50015945754` و Validate `50015945924` completed/success هستند. Browser run `50015945803` و job `154176964046` هنوز در step اجرای کامل Playwright با status=in_progress گزارش می‌شوند.
+- PR #100 روی head `83bdd3404e9e8bdfb7d4e66e09288d95b58a05a6` باز و mergeable است. Unit `50016208078`، Lint `50016208090` و Validate `50016208133` completed/success هستند. Browser run `50016208077` و job `154177860719` هنوز در step اجرای کامل Playwright با status=in_progress گزارش می‌شوند.
+- هر دو Browser run به‌ترتیب در 09:01:12 و 09:02:41 UTC آغاز شده‌اند؛ در 09:16 UTC هنوز نتیجهٔ نهایی نداشتند، با اینکه workflow مقدار `timeout-minutes: 15` دارد. این وضعیت غیرعادی باید در بررسی بعدی دوباره از API خوانده شود؛ pending به‌هیچ‌وجه success تلقی نمی‌شود.
+- دریافت لاگ هر دو job با خطای GitHub `BlobNotFound` مواجه شد؛ بنابراین علت توقف/شکست هنوز قابل اثبات نیست. workflow را cancel یا با تغییر timeout/worker دستکاری نکن تا وضعیت اجرای فعلی روشن شود.
+- PR #99 باز، غیر draft و mergeable است؛ سه gate Unit/Lint/Validate روی head `4795a0ee2fcf3bcd2d81e7eaf034933890b47d98` موفق‌اند.
+- PR #84 و #94 همچنان هر چهار gate را روی headهای بررسی‌شده موفق دارند. PR #48 همچنان mergeable=false؛ #68 Browser ناموفق و #72 Browser لغوشده است. زنجیرهٔ audit قدیمی و جدید همچنان نیازمند تصمیم معماری/حل وابستگی است.
+- هیچ PR ادغام نشده، main تغییر نکرده، تستی حذف یا تضعیف نشده و دادهٔ واقعی کاربران دست‌نخورده باقی مانده است.
