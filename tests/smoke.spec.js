@@ -2053,6 +2053,7 @@ test('settings route renders its storage summary without runtime reference error
     route = 'settings';
     render();
   });
+  await page.getByRole('button', { name: /داده و پشتیبان/ }).click();
   expect(runtimeErrors).toEqual([]);
   await expect(page.locator('#storBody')).toBeVisible();
 });
