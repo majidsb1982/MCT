@@ -238,6 +238,35 @@ test('session pruning removes only fees tied to pruned sessions', async ({ page 
   expect(result.fees).not.toContain('1405-01-01');
 });
 
+
+test('session history and fee records are preserved; destructive pruning is unavailable', async ({ page }) => {
+  await page.goto('/');
+  const saved = await page.evaluate(async () => {
+    const d = Store.get();
+    d.settings.maxSessions = 1;
+    d.sessions = {
+      '1405-01-01': { memberA: { p1: 'present' } },
+      '1405-01-02': { memberA: { p1: 'absent' } },
+    };
+    d.fees = {
+      '1405-01-01': { memberA: { paid: true } },
+      '1405-01-02': { memberA: { paid: false } },
+      '1399-01-01': { memberB: { paid: true } },
+    };
+    return await Store.save();
+  });
+  expect(saved).toBe(true);
+  await page.reload();
+  const result = await page.evaluate(() => ({
+    sessions: Object.keys(Store.get().sessions).sort(),
+    fees: Object.keys(Store.get().fees).sort(),
+    pruningAvailable: typeof window.pruneSessions === 'function',
+  }));
+  expect(result.sessions).toEqual(['1405-01-01', '1405-01-02']);
+  expect(result.fees).toEqual(['1399-01-01', '1405-01-01', '1405-01-02']);
+  expect(result.pruningAvailable).toBe(false);
+});
+
 test('attendance page uses a clear title without the redundant instruction banner', async ({
   page,
 }) => {
