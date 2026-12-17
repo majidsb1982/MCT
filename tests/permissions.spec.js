@@ -99,6 +99,7 @@ test('permission boundary keeps private notes out of supporter reports', async (
     data.users = [{ id: 'support-user', name: 'حامی', role: 'support' }];
     data.currentUserId = 'support-user';
     window.sessionSel = () => '';
+    window.absCount = () => 0;
     data.members = [{
       id: 'member-private-note',
       name: 'عضو نمونه',
