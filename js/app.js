@@ -469,6 +469,25 @@ function fillTpl(tpl, vars) {
   });
   return s;
 }
+function storageInfo() {
+  try {
+    const data = Store.get();
+    const serialized = JSON.stringify(data);
+    const bytes =
+      typeof Blob === 'function' ? new Blob([serialized]).size : serialized.length * 2;
+    const kb = Math.round(bytes / 1024);
+    return {
+      ok: true,
+      kb,
+      mb: (bytes / (1024 * 1024)).toFixed(2),
+      pct: Math.min(100, Math.round((bytes / (5 * 1024 * 1024)) * 100)),
+      sessions: Object.keys(data.sessions || {}).length,
+      members: Array.isArray(data.members) ? data.members.length : 0,
+    };
+  } catch (error) {
+    return { ok: false, kb: 0, mb: '0.00', pct: 0, sessions: 0, members: 0 };
+  }
+}
 function logActivity(text) {
   try {
     const d = Store.get();
@@ -3918,7 +3937,7 @@ window.shareClassCode = shareClassCode;
 window.scheduleClassNotif = scheduleClassNotif;
 /* pruneSessions در این نسخه پیاده‌سازی نشده؛ ارجاع به آن در مخزن حذف شده است */
 window.setClassName = setClassName;
-/* storageInfo در این نسخه پیاده‌سازی نشده؛ exposing حذف شد */
+window.storageInfo = storageInfo;
 window.addGroup = addGroup;
 window.delGroup = delGroup;
 
