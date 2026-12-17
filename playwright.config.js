@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
-  grep: /focus mode setting rolls back and reports failure when async persistence fails/,
+  grep: /focus mode setting rolls back and reports failure when async persistence fails|home route renders without runtime reference errors|settings route renders its storage summary without runtime reference errors/,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   use: {
