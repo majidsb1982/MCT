@@ -9,6 +9,6 @@ test('Playwright workflow does not cancel an active browser run when a newer com
 });
 
 test('Playwright diagnostics are uploaded even when browser tests fail or are cancelled', () => {
-  assert.match(workflow, /if:\s*\$\{\{\s*always\(\)\s*\}\}/);
+  assert.match(workflow, /if:\\s*(?:\\$\\{\\{\\s*)?always\\(\\)(?:\\s*\\}\\})?/);
   assert.match(workflow, /path:\s*[\s\S]*?playwright-report\/[\s\S]*?test-results\//);
 });
