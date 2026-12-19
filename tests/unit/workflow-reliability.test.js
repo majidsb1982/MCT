@@ -9,7 +9,11 @@ test('Playwright workflow does not cancel an active browser run when a newer com
   assert.match(workflow, /cancel-in-progress:\s*false\b/);
 });
 
-test('Unit workflow does not cancel an active run when a newer commit arrives', () => {\n  assert.match(unitWorkflow, /cancel-in-progress:\\s*false\\b/);\n});\n\ntest('Playwright diagnostics are uploaded even when browser tests fail or are cancelled', () => {
+test('Unit workflow does not cancel an active run when a newer commit arrives', () => {
+  assert.match(unitWorkflow, /cancel-in-progress:\s*false\b/);
+});
+
+test('Playwright diagnostics are uploaded even when browser tests fail or are cancelled', () => {
   assert.match(workflow, /if:\s*(?:\$\{\{\s*)?always\(\)(?:\s*\}\})?/);
   assert.match(workflow, /path:\s*[\s\S]*?playwright-report\/[\s\S]*?test-results\//);
 });
