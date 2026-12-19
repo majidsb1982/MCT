@@ -3,6 +3,15 @@
  */
 'use strict';
 
+// Member workflow roles used by the member editor in pages.js.
+// These are member responsibilities, not application login permissions.
+const ROLES = [
+  ['attend', 'پیگیری حضور'],
+  ['fee', 'شهریه'],
+  ['hw', 'تکالیف'],
+  ['support', 'حامی'],
+];
+
 const ROLE_LABEL = { admin: 'مدیر', support: 'حامی', follow: 'پیگیر', view: 'مشاهده‌گر' };
 
 const ROLE_PERMS = {
