@@ -2131,3 +2131,21 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
 });
+
+
+test('member editor renders the four member-role options without runtime errors', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#bootError')).toBeHidden();
+  await page.locator('#nav button[aria-label="اعضا"]').click();
+  await page.getByRole('button', { name: /افزودن عضو جدید/ }).click();
+
+  const roleOptions = page.locator('.overlay .modal').last().locator('input.fRole');
+  await expect(roleOptions).toHaveCount(4);
+  await expect(roleOptions).toHaveAttribute('type', 'checkbox');
+  expect(await roleOptions.evaluateAll(inputs => inputs.map(input => input.value))).toEqual([
+    'attend', 'fee', 'hw', 'support'
+  ]);
+  expect(pageErrors, 'member editor must not throw during render').toEqual([]);
+});
