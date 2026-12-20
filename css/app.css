@@ -1300,3 +1300,28 @@ body.dark .mem{border-color:#263a5c}
 .tp-count{font-size:.72em;font-weight:800;background:var(--sf2);border:1px solid var(--ln);border-radius:99px;padding:3px 10px;color:var(--tx2);white-space:nowrap}
 .tp-count.tp-open{background:#f59e0b18;color:#b45309;border-color:#f59e0b44}
 body.dark .tp-count.tp-open{color:#fbbf24}
+
+
+/* Controlled bulk user administration */
+.user-bulk-controls{box-sizing:border-box;width:100%;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0;min-width:0}
+.user-filter{width:100%;min-height:44px}
+.user-select-all-label,.user-select-label{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}
+.user-select-all-label{justify-content:flex-start;padding:4px 8px;border-radius:12px;background:var(--sf2)}
+.user-select-checkbox,#userSelectAll{width:20px;height:20px;min-width:20px;accent-color:var(--p)}
+.user-select-label{flex:0 0 40px;border-radius:10px;margin:0}
+.user-batch-bar{box-sizing:border-box;width:100%;max-width:100%;position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:10px;border:1px solid var(--ln);border-radius:14px;background:var(--sf);box-shadow:0 8px 24px rgba(15,23,42,.12)}
+.user-batch-bar[hidden]{display:none}
+.user-batch-bar>span{flex:1 1 100%;font-weight:800}
+.user-batch-bar select,.user-batch-bar button{box-sizing:border-box;min-height:44px;max-width:100%;min-width:0}
+.user-batch-bar select{flex:1 1 100%}
+.user-batch-bar button{flex:1 1 calc(50% - 8px);white-space:normal;line-height:1.25}
+.user-setting-row{min-width:0;flex-wrap:wrap}
+.user-setting-row>.user-setting-main{flex:1 1 100px;min-width:0}
+.user-setting-row .btn{min-height:44px}
+.user-batch-preview-list{display:grid;gap:6px;max-height:48vh;overflow:auto;margin:10px 0}
+.user-batch-preview-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;background:var(--sf2)}
+.user-batch-preview-actions{display:flex;flex-wrap:wrap;gap:8px}
+.user-batch-preview-actions button{flex:1 1 130px;min-height:44px}
+.text-ok{color:var(--ok,#15803d)}
+.text-warn{color:var(--warn,#b45309)}
+@media(max-width:520px){.user-batch-bar{gap:6px;padding:8px}.user-batch-bar button{flex:1 1 calc(50% - 6px);min-width:0;white-space:normal;line-height:1.25}.user-setting-row .btn{min-height:44px}}

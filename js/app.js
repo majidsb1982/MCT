@@ -2527,14 +2527,15 @@ function currentUser() {
   const d = Store.get();
   if (!Array.isArray(d.users) || !d.users.length) {
     if (d.settings && d.settings.requireLogin) return null;
-    return { id: 'u-admin', name: 'مدیر', role: 'admin' };
+    return { id: 'u-admin', name: 'مدیر', role: 'admin', status: 'active' };
   }
   if (d.currentUserId) {
-    const u = d.users.find(x => x && x.id === d.currentUserId);
+    const u = d.users.find(x => x && x.id === d.currentUserId && x.status !== 'inactive');
     if (u) return u;
   }
-  // if login not required, default first admin or first user
-  if (!d.settings.requireLogin) return d.users.find(x => x && x.role === 'admin') || d.users[0];
+  if (!d.settings.requireLogin)
+    return d.users.find(x => x && x.role === 'admin' && x.status !== 'inactive') ||
+      d.users.find(x => x && x.status !== 'inactive') || null;
   return null;
 }
 
@@ -2553,10 +2554,15 @@ function getEffectivePermissions(user, data = Store.get()) {
   if (!isRegistered && !isDefaultAdmin) return denied;
 
   if (!Object.prototype.hasOwnProperty.call(ROLE_PERMS, user.role)) return denied;
+  if (user.status === 'inactive') return denied;
   const rolePermissions = ROLE_PERMS[user.role];
-  return Object.fromEntries(
+  const permissions = Object.fromEntries(
     capabilities.map(capability => [capability, rolePermissions[capability] === 1])
   );
+  (Array.isArray(user.permissionGrants) ? user.permissionGrants : []).forEach(capability => {
+    if (Object.prototype.hasOwnProperty.call(permissions, capability)) permissions[capability] = true;
+  });
+  return permissions;
 }
 
 function canUser(user, capability, data = Store.get()) {
@@ -2577,6 +2583,201 @@ function requirePerm(perm, msg) {
   toast('⛔ ' + (msg || 'دسترسی ندارید'));
   return false;
 }
+function countActiveAdministrators(data = Store.get()) {
+  return (Array.isArray(data.users) ? data.users : []).filter(
+    user => user && user.role === 'admin' && user.status !== 'inactive'
+  ).length;
+}
+
+function getPersistedAdministrator(actor = currentUser(), data = Store.get()) {
+  const signedIn = currentUser();
+  const actorId = typeof actor === 'string' ? actor : actor && actor.id;
+  if (!actorId || !signedIn || actorId !== signedIn.id) return null;
+  const persisted = (Array.isArray(data.users) ? data.users : []).find(user => user && user.id === actorId);
+  return persisted && persisted.status !== 'inactive' && persisted.role === 'admin' ? persisted : null;
+}
+
+async function deactivateUser(userId, actor = currentUser(), renderAfter = true) {
+  const data = Store.get();
+  const administrator = getPersistedAdministrator(actor, data);
+  const target = (Array.isArray(data.users) ? data.users : []).find(user => user && user.id === userId);
+  if (!administrator || !target || target.status === 'inactive' || target.id === administrator.id) return false;
+  if (target.role === 'admin' && countActiveAdministrators(data) <= 1) return false;
+  const previous = { ...target };
+  target.status = 'inactive';
+  target.deactivatedAt = new Date().toISOString();
+  target.deactivatedBy = administrator.id;
+  let saved = false;
+  try { saved = (await Store.save()) !== false; } catch (error) { saved = false; }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    return false;
+  }
+  if (renderAfter) { render(); toast('کاربر غیرفعال شد؛ سوابق او حفظ شده است'); }
+  return true;
+}
+
+async function restoreUser(userId, actor = currentUser(), renderAfter = true) {
+  const data = Store.get();
+  const administrator = getPersistedAdministrator(actor, data);
+  const target = (Array.isArray(data.users) ? data.users : []).find(user => user && user.id === userId);
+  if (!administrator || !target || target.status !== 'inactive') return false;
+  const previous = { ...target };
+  target.status = 'active';
+  target.deactivatedAt = null;
+  target.deactivatedBy = null;
+  let saved = false;
+  try { saved = (await Store.save()) !== false; } catch (error) { saved = false; }
+  if (!saved) {
+    Object.keys(target).forEach(key => delete target[key]);
+    Object.assign(target, previous);
+    return false;
+  }
+  if (renderAfter) { render(); toast('کاربر با موفقیت بازیابی شد'); }
+  return true;
+}
+
+let userBatchInProgress = false;
+function previewUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const data = Store.get();
+  const administrator = getPersistedAdministrator(actor, data);
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  const targets = ids.map(userId => {
+    const user = (Array.isArray(data.users) ? data.users : []).find(item => item && item.id === userId);
+    let reason = '';
+    if (!administrator) reason = 'فقط مدیر فعال ثبت‌شده مجاز است';
+    else if (!user) reason = 'کاربر پیدا نشد';
+    else if (action === 'deactivate') {
+      if (user.status === 'inactive') reason = 'کاربر از قبل غیرفعال است';
+      else if (user.role === 'admin' && countActiveAdministrators(data) <= 1)
+        reason = 'آخرین مدیر فعال قابل غیرفعال‌سازی نیست';
+      else if (user.id === administrator.id) reason = 'غیرفعال‌سازی حساب مدیرِ واردشده مجاز نیست';
+    } else if (action === 'restore') {
+      if (user.status !== 'inactive') reason = 'کاربر از قبل فعال است';
+    } else if (action === 'grantCapability' || action === 'revokeCapability') {
+      const capability = payload && payload.capability;
+      if (user.status === 'inactive') reason = 'برای کاربر غیرفعال مجوز تغییر نمی‌کند';
+      else if (typeof capability !== 'string' || !Object.prototype.hasOwnProperty.call(ROLE_PERMS.admin, capability))
+        reason = 'قابلیت انتخاب‌شده معتبر نیست';
+      else {
+        const grants = Array.isArray(user.permissionGrants) ? user.permissionGrants : [];
+        const base = getEffectivePermissions({ ...user, permissionGrants: [] }, data);
+        if (action === 'grantCapability' && (base[capability] || grants.includes(capability)))
+          reason = 'این قابلیت از قبل فعال است';
+        else if (action === 'revokeCapability' && !grants.includes(capability))
+          reason = base[capability] ? 'مجوز پایهٔ نقش قابل لغو نیست' : 'این قابلیت به‌صورت افزوده اعطا نشده است';
+      }
+    } else reason = 'نوع عملیات پشتیبانی نمی‌شود';
+    return {
+      userId, name: user ? user.name : '', eligible: !reason, reason,
+      before: user ? {
+        status: user.status || 'active', role: user.role,
+        permissionGrants: Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : []
+      } : null
+    };
+  });
+  return { action, total: targets.length, eligible: targets.filter(item => item.eligible),
+    blocked: targets.filter(item => !item.eligible), targets };
+}
+
+async function applyUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).filter(id => typeof id === 'string'))];
+  if (userBatchInProgress) return { success: 0, failed: 0, busy: true, results: [] };
+  userBatchInProgress = true;
+  const results = [];
+  try {
+    for (const userId of ids) {
+      const administrator = getPersistedAdministrator(actor, Store.get());
+      const check = previewUserBatchAction([userId], action, payload, administrator);
+      const target = check.targets[0];
+      if (!target || !target.eligible) {
+        results.push({ userId, success: false, reason: target ? target.reason : 'کاربر پیدا نشد' });
+        continue;
+      }
+      let ok = false;
+      if (action === 'deactivate') ok = await deactivateUser(userId, administrator, false);
+      else if (action === 'restore') ok = await restoreUser(userId, administrator, false);
+      else {
+        const data = Store.get();
+        const user = (data.users || []).find(item => item && item.id === userId);
+        const latestActor = getPersistedAdministrator(actor, data);
+        const fresh = previewUserBatchAction([userId], action, payload, latestActor).targets[0];
+        if (user && latestActor && fresh && fresh.eligible) {
+          const previous = { ...user };
+          user.permissionGrants = Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [];
+          if (action === 'grantCapability') user.permissionGrants = [...new Set([...user.permissionGrants, payload.capability])];
+          else user.permissionGrants = user.permissionGrants.filter(item => item !== payload.capability);
+          try { ok = (await Store.save()) !== false; } catch (error) { ok = false; }
+          if (!ok) {
+            Object.keys(user).forEach(key => delete user[key]);
+            Object.assign(user, previous);
+          }
+        }
+      }
+      results.push({ userId, success: ok, reason: ok ? '' : 'ذخیره‌سازی ناموفق بود؛ تغییر بازگردانده شد' });
+    }
+  } finally { userBatchInProgress = false; }
+  const success = results.filter(item => item.success).length;
+  return { success, failed: results.length - success, busy: false, results };
+}
+
+function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSelectedUserIds || [])]) {
+  const preview = previewUserBatchAction(userIds, action, payload, currentUser());
+  if (!getPersistedAdministrator(currentUser()) || !preview.targets.length) {
+    toast('⛔ فقط مدیر فعال می‌تواند عملیات گروهی انجام دهد');
+    return false;
+  }
+  const labels = { deactivate: 'غیرفعال‌سازی کاربران', restore: 'بازیابی کاربران',
+    grantCapability: 'اعطای مجوز افزوده', revokeCapability: 'لغو مجوز افزوده' };
+  const rows = preview.targets.map(target =>
+    '<div class="user-batch-preview-row"><b>' + esc(target.name || target.userId) +
+    '</b><span class="' + (target.eligible ? 'text-ok' : 'text-warn') + '">' +
+    (target.eligible ? 'قابل اجرا' : esc(target.reason)) + '</span></div>'
+  ).join('');
+  const dialog = modal('<h3 style="font-weight:800">' + esc(labels[action] || 'بازبینی عملیات') + '</h3>' +
+    '<p class="role-hint">پیش از تأیید، همهٔ کاربران و موارد مسدودشده را بررسی کنید. هنوز هیچ تغییری اعمال نشده است.</p>' +
+    '<div class="user-batch-preview-list">' + rows + '</div>' +
+    '<p class="stat-line">قابل اجرا: ' + Jalali.toFa(preview.eligible.length) +
+    ' · مسدود: ' + Jalali.toFa(preview.blocked.length) + '</p>' +
+    '<div class="row user-batch-preview-actions"><button type="button" class="btn p" id="userBatchConfirm" ' +
+    (preview.eligible.length ? '' : 'disabled') + '>تأیید و اجرا</button>' +
+    '<button type="button" class="btn ghost" id="userBatchCancel">انصراف</button></div>');
+  const panel = dialog.panel || dialog;
+  const overlay = dialog.overlay || panel;
+  panel.querySelector('#userBatchCancel')?.addEventListener('click', () => overlay.remove());
+  panel.querySelector('#userBatchConfirm')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    button.disabled = true;
+    const result = await applyUserBatchAction(preview.eligible.map(item => item.userId), action, payload, currentUser());
+    const failedIds = [...preview.blocked.map(item => item.userId),
+      ...result.results.filter(item => !item.success).map(item => item.userId)];
+    window._mctSelectedUserIds = new Set(failedIds);
+    overlay.remove();
+    render();
+    const resultRows = [
+      ...preview.blocked.map(item => '<div class="user-batch-preview-row"><b>' + esc(item.name || item.userId) +
+        '</b><span class="text-warn">انجام نشد: ' + esc(item.reason) + '</span></div>'),
+      ...result.results.map(item => {
+        const target = preview.targets.find(entry => entry.userId === item.userId);
+        return '<div class="user-batch-preview-row"><b>' + esc(target ? target.name : item.userId) +
+          '</b><span class="' + (item.success ? 'text-ok' : 'text-warn') + '">' +
+          (item.success ? 'موفق' : 'ناموفق: ' + esc(item.reason)) + '</span></div>';
+      })
+    ].join('');
+    const resultDialog = modal('<h3 style="font-weight:800">نتیجهٔ عملیات گروهی</h3>' +
+      '<p class="role-hint">موفق: ' + Jalali.toFa(result.success) +
+      ' · ناموفق یا مسدود: ' + Jalali.toFa(preview.blocked.length + result.failed) + '</p>' +
+      '<div class="user-batch-preview-list">' + resultRows + '</div>' +
+      '<button type="button" class="btn p" id="userBatchResultClose" style="width:100%;margin-top:10px">بستن</button>');
+    const resultPanel = resultDialog.panel || resultDialog;
+    const resultOverlay = resultDialog.overlay || resultPanel;
+    resultPanel.querySelector('#userBatchResultClose')?.addEventListener('click', () => resultOverlay.remove());
+  });
+  return true;
+}
+window.showUserBatchPreview = showUserBatchPreview;
 async function logoutUser() {
   const d = Store.get(),
     previous = d.currentUserId;
@@ -2615,8 +2816,8 @@ function recordPinFail(userId) {
 async function loginUser(userId, pin) {
   const d = Store.get();
   const u = d.users.find(x => x.id === userId);
-  if (!u) {
-    toast('کاربر یافت نشد');
+  if (!u || u.status === 'inactive') {
+    toast('کاربر یافت نشد یا غیرفعال است');
     return false;
   }
   const wait = pinLockSeconds(userId);
@@ -3973,6 +4174,12 @@ window.printAttendReport = printAttendReport;
 window.showInsights = showInsights;
 window.togglePrivacyMode = togglePrivacyMode;
 window.logoutUser = logoutUser;
+window.deactivateUser = deactivateUser;
+window.restoreUser = restoreUser;
+window.countActiveAdministrators = countActiveAdministrators;
+window.previewUserBatchAction = previewUserBatchAction;
+window.applyUserBatchAction = applyUserBatchAction;
+window.showUserBatchPreview = showUserBatchPreview;
 window.userForm = userForm;
 window.delUser = delUser;
 window.reportForSupporters = reportForSupporters;
