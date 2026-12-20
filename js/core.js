@@ -216,6 +216,10 @@ async function internalLoad() {
     });
     data.v = 26;
   }
+  if (data.v < 27) {
+    if (!Array.isArray(data.adminAuditLog)) data.adminAuditLog = [];
+    data.v = 27;
+  }
   data.settings = Object.assign({}, StoreModule.DEF.settings, data.settings || {});
   data.groups = data.groups || ['عمومی'];
 }
@@ -294,6 +298,7 @@ window.Store = {
       'pinned',
       'pinnedMembers',
       'activityLog',
+      'adminAuditLog',
       'undoStack',
     ];
     for (const k of arrayKeys)
@@ -307,6 +312,10 @@ window.Store = {
         if (m && m.id && ['__proto__', 'prototype', 'constructor'].indexOf(m.id) >= 0)
           throw new Error('شناسه‌ی «' + m.id + '» برای عضو مجاز نیست');
       });
+    if (o.v < 27) {
+      if (!Array.isArray(o.adminAuditLog)) o.adminAuditLog = [];
+      o.v = 27;
+    }
     const previous = data;
     const previousLoadError = loadError;
     data = o;
