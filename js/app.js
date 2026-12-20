@@ -2754,8 +2754,10 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
     const failedIds = [...preview.blocked.map(item => item.userId),
       ...result.results.filter(item => !item.success).map(item => item.userId)];
     window._mctSelectedUserIds = new Set(failedIds);
+    const previousScrollY = window.scrollY;
     overlay.remove();
     render();
+    window.scrollTo(0, previousScrollY);
     const resultRows = [
       ...preview.blocked.map(item => '<div class="user-batch-preview-row"><b>' + esc(item.name || item.userId) +
         '</b><span class="text-warn">انجام نشد: ' + esc(item.reason) + '</span></div>'),
@@ -3018,7 +3020,10 @@ function Pages_login(el) {
 Pages.login = Pages_login;
 
 async function saveUserForm(id) {
-  if (!requirePerm('settings', 'فقط مدیر می‌تواند کاربر تعریف کند')) return false;
+  if (!getPersistedAdministrator(currentUser())) {
+    toast('⛔ فقط مدیر فعال می‌تواند حساب کاربران را مدیریت کند');
+    return false;
+  }
   const d = Store.get();
   const name = (($('#uName') && $('#uName').value) || '').trim();
   const pin = toLatinDigits((($('#uPin') && $('#uPin').value) || '').trim());
@@ -3092,39 +3097,21 @@ async function saveUserForm(id) {
   return true;
 }
 function delUser(id) {
-  if (!requirePerm('settings')) return;
-  const d = Store.get();
-  const target = d.users.find(x => x.id === id);
-  if (target && target.role === 'admin' && d.users.filter(x => x.role === 'admin').length <= 1) {
-    toast('⛔ آخرین مدیر قابل حذف نیست');
+  if (!getPersistedAdministrator(currentUser())) {
+    toast('⛔ فقط مدیر فعال می‌تواند حساب کاربران را مدیریت کند');
     return;
   }
-  if (d.users.length <= 1) {
-    toast('حداقل یک کاربر لازم است');
-    return;
-  }
-  confirm2('این کاربر حذف شود؟', async () => {
-    const previousUsers = d.users.map(u => Object.assign({}, u)),
-      previousCurrent = d.currentUserId;
-    d.users = d.users.filter(x => x.id !== id);
-    if (d.currentUserId === id) d.currentUserId = d.users[0].id;
-    let saved = false;
-    try {
-      saved = (await Store.save()) !== false;
-    } catch (e) {
-      saved = false;
-    }
-    if (!saved) {
-      d.users = previousUsers;
-      d.currentUserId = previousCurrent;
-      toast('⚠️ حذف کاربر ذخیره نشد؛ اطلاعات قبلی حفظ شد');
-      return;
-    }
-    render();
+  const target = (Store.get().users || []).find(user => user && user.id === id);
+  if (!target) return;
+  confirm2('این کاربر غیرفعال شود؟ سوابق او حذف نخواهد شد و امکان بازیابی وجود دارد.', async () => {
+    await deactivateUser(id);
   });
 }
 function userForm(id) {
-  if (!requirePerm('settings')) return;
+  if (!getPersistedAdministrator(currentUser())) {
+    toast('⛔ فقط مدیر فعال می‌تواند حساب کاربران را مدیریت کند');
+    return;
+  }
   const d = Store.get();
   const u = id ? d.users.find(x => x.id === id) : null;
   const o = modal(

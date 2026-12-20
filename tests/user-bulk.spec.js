@@ -56,6 +56,25 @@ test('direct bulk calls reject a non-administrator and preserve every target', a
   expect(result.batch.failed).toBe(1);
 });
 
+test('a delegated settings grant does not make a non-admin eligible for bulk user administration', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'support', name: 'حامی', role: 'support', status: 'active', permissionGrants: ['settings'] },
+    { id: 'follow', name: 'پیگیر', role: 'follow', status: 'active' },
+  ], 'support');
+
+  const result = await page.evaluate(async () => {
+    if (typeof applyUserBatchAction !== 'function') return { available: false };
+    const batch = await applyUserBatchAction(['follow'], 'deactivate', {}, currentUser());
+    return { available: true, batch, status: Store.get().users.find(user => user.id === 'follow').status };
+  });
+
+  expect(result.available).toBe(true);
+  expect(result.status).toBe('active');
+  expect(result.batch.success).toBe(0);
+  expect(result.batch.failed).toBe(1);
+});
+
 test('bulk capability changes preserve the base role and unrelated grants', async ({ page }) => {
   await seedUsers(page, [
     { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
