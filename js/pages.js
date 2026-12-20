@@ -2003,6 +2003,18 @@ Pages.settings = function (el) {
           '</select><button type="button" class="btn sm d" id="userBatchDeactivate">غیرفعال‌سازی</button><button type="button" class="btn sm p" id="userBatchRestore">بازیابی</button><button type="button" class="btn sm ghost" id="userBatchGrant">اعطای مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchRevoke">لغو مجوز افزوده</button><button type="button" class="btn sm ghost" id="userBatchClear">پاک‌کردن انتخاب</button></div></div>'
       : '') +
     '<div id="userList" style="margin-top:8px"></div><button class="btn sm p" style="margin-top:8px" id="btnAddUser">＋ کاربر جدید</button> <button class="btn sm ghost" style="margin-top:8px" id="btnLogout">خروج</button></div>' +
+    (currentUser() && currentUser().role === 'admin' && currentUser().status !== 'inactive'
+      ? '<div class="card" id="adminAuditCard"><h3>🧾 تاریخچه ممیزی مدیریتی</h3><p class="role-hint">آخرین تغییرات موفق کاربران و مجوزها؛ بدون نمایش اطلاعات محرمانه.</p>' +
+        (getAdminAuditHistory().length
+          ? getAdminAuditHistory().map(event =>
+              '<div class="admin-audit-entry"><b>' +
+              esc(({ 'user.deactivate': 'غیرفعال‌سازی کاربر', 'user.restore': 'بازیابی کاربر', 'permission.grant': 'اعطای مجوز', 'permission.revoke': 'لغو مجوز' })[event.action] || event.action) +
+              '</b><small>' + esc((event.targetIds || []).join('، ')) + ' · ' +
+              esc(new Date(event.occurredAt).toLocaleString('fa-IR')) + '</small></div>'
+            ).join('')
+          : '<p class="stat-line">هنوز رویدادی ثبت نشده است.</p>') +
+        '</div>'
+      : '') +
     '<div class="card"><h3>💾 پشتیبان و بازیابی</h3><div class="row"><button class="btn p" style="flex:1" onclick="backup()">⬇️ پشتیبان</button><button class="btn ghost" style="flex:1" onclick="document.getElementById(\'rf\').click()">⬆️ بازیابی</button><input type="file" id="rf" class="sr" accept=".json" onchange="restore(this)"></div>' +
     '<button class="btn g" style="width:100%;margin-top:8px" onclick="shareBackup()">📤 ارسال داده برای همگام‌سازی</button></div>' +
     '<div class="card"><h3>ℹ️ درباره</h3><p class="stat-line">My-Class-Track — نسخه ۱۲۹ (بازبینی کامل، رفع اشکال و بهبود کاربردپذیری) — کاملاً آفلاین<br>حجم داده: ' +
@@ -2053,7 +2065,8 @@ Pages.settings = function (el) {
     if (
       title.includes('نام کلاس') ||
       title.includes('گروه‌ها') ||
-      title.includes('کاربران و دسترسی')
+      title.includes('کاربران و دسترسی') ||
+      title.includes('تاریخچه ممیزی مدیریتی')
     )
       return 'people';
     if (

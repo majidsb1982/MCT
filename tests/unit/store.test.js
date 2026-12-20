@@ -256,4 +256,21 @@ test('queued save snapshots reflect rollback from an earlier failed write', asyn
   }
 });
 
+test('admin audit history is initialized by migration and survives backup import', async () => {
+  const legacy = JSON.parse(JSON.stringify(Store.get()));
+  legacy.v = 26;
+  delete legacy.adminAuditLog;
+  assert.strictEqual(await Store.importObj(legacy), true);
+  assert.strictEqual(Store.get().v, 27);
+  assert.deepStrictEqual(Store.get().adminAuditLog, []);
+  const event = { id: 'audit-unit-fixture', actorId: 'admin', action: 'permission.grant',
+    targetIds: ['follow'], before: { status: 'active', role: 'follow', permissionGrants: [] },
+    after: { status: 'active', role: 'follow', permissionGrants: ['backup'] },
+    occurredAt: '2026-12-20T07:00:00.000Z', outcome: 'success' };
+  const backup = JSON.parse(JSON.stringify(Store.get()));
+  backup.adminAuditLog = [event];
+  assert.strictEqual(await Store.importObj(backup), true);
+  assert.deepStrictEqual(Store.get().adminAuditLog, [event]);
+});
+
 console.log('✅ Store layer unit tests completed successfully');

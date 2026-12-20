@@ -2597,6 +2597,30 @@ function getPersistedAdministrator(actor = currentUser(), data = Store.get()) {
   return persisted && persisted.status !== 'inactive' && persisted.role === 'admin' ? persisted : null;
 }
 
+function auditUserSnapshot(user) {
+  return {
+    status: user.status || 'active',
+    role: user.role,
+    permissionGrants: Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [],
+  };
+}
+function appendAdminAuditEvent({ actorId, action, targetIds, before, after }) {
+  const data = Store.get();
+  if (!getPersistedAdministrator(actorId, data)) return false;
+  if (!Array.isArray(data.adminAuditLog)) data.adminAuditLog = [];
+  data.adminAuditLog.unshift({
+    id: typeof Store.uid === 'function' ? Store.uid() : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    actorId, action, targetIds: [...targetIds], before, after,
+    occurredAt: new Date().toISOString(), outcome: 'success',
+  });
+  if (data.adminAuditLog.length > 500) data.adminAuditLog.length = 500;
+  return true;
+}
+function getAdminAuditHistory() {
+  if (!getPersistedAdministrator(currentUser(), Store.get())) return [];
+  return (Array.isArray(Store.get().adminAuditLog) ? Store.get().adminAuditLog : []).slice(0, 100);
+}
+
 async function deactivateUser(userId, actor = currentUser(), renderAfter = true) {
   const data = Store.get();
   const administrator = getPersistedAdministrator(actor, data);
@@ -2604,14 +2628,22 @@ async function deactivateUser(userId, actor = currentUser(), renderAfter = true)
   if (!administrator || !target || target.status === 'inactive' || target.id === administrator.id) return false;
   if (target.role === 'admin' && countActiveAdministrators(data) <= 1) return false;
   const previous = { ...target };
+  const previousAuditLog = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : undefined;
+  const before = auditUserSnapshot(target);
   target.status = 'inactive';
   target.deactivatedAt = new Date().toISOString();
   target.deactivatedBy = administrator.id;
+  if (!appendAdminAuditEvent({ actorId: administrator.id, action: 'user.deactivate', targetIds: [userId], before, after: auditUserSnapshot(target) })) {
+    Object.assign(target, previous);
+    return false;
+  }
   let saved = false;
   try { saved = (await Store.save()) !== false; } catch (error) { saved = false; }
   if (!saved) {
     Object.keys(target).forEach(key => delete target[key]);
     Object.assign(target, previous);
+    if (previousAuditLog === undefined) delete data.adminAuditLog;
+    else data.adminAuditLog = previousAuditLog;
     return false;
   }
   if (renderAfter) {
@@ -2628,14 +2660,22 @@ async function restoreUser(userId, actor = currentUser(), renderAfter = true) {
   const target = (Array.isArray(data.users) ? data.users : []).find(user => user && user.id === userId);
   if (!administrator || !target || target.status !== 'inactive') return false;
   const previous = { ...target };
+  const previousAuditLog = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : undefined;
+  const before = auditUserSnapshot(target);
   target.status = 'active';
   target.deactivatedAt = null;
   target.deactivatedBy = null;
+  if (!appendAdminAuditEvent({ actorId: administrator.id, action: 'user.restore', targetIds: [userId], before, after: auditUserSnapshot(target) })) {
+    Object.assign(target, previous);
+    return false;
+  }
   let saved = false;
   try { saved = (await Store.save()) !== false; } catch (error) { saved = false; }
   if (!saved) {
     Object.keys(target).forEach(key => delete target[key]);
     Object.assign(target, previous);
+    if (previousAuditLog === undefined) delete data.adminAuditLog;
+    else data.adminAuditLog = previousAuditLog;
     return false;
   }
   if (renderAfter) {
@@ -2645,6 +2685,7 @@ async function restoreUser(userId, actor = currentUser(), renderAfter = true) {
   }
   return true;
 }
+
 
 let userBatchInProgress = false;
 function previewUserBatchAction(userIds, action, payload = {}, actor = currentUser()) {
@@ -2713,13 +2754,26 @@ async function applyUserBatchAction(userIds, action, payload = {}, actor = curre
         const fresh = previewUserBatchAction([userId], action, payload, latestActor).targets[0];
         if (user && latestActor && fresh && fresh.eligible) {
           const previous = { ...user };
+          const previousAuditLog = Array.isArray(data.adminAuditLog) ? data.adminAuditLog.slice() : undefined;
+          const before = auditUserSnapshot(user);
           user.permissionGrants = Array.isArray(user.permissionGrants) ? [...user.permissionGrants] : [];
           if (action === 'grantCapability') user.permissionGrants = [...new Set([...user.permissionGrants, payload.capability])];
           else user.permissionGrants = user.permissionGrants.filter(item => item !== payload.capability);
-          try { ok = (await Store.save()) !== false; } catch (error) { ok = false; }
+          const auditRecorded = appendAdminAuditEvent({
+            actorId: latestActor.id,
+            action: action === 'grantCapability' ? 'permission.grant' : 'permission.revoke',
+            targetIds: [userId],
+            before,
+            after: auditUserSnapshot(user),
+          });
+          if (auditRecorded) {
+            try { ok = (await Store.save()) !== false; } catch (error) { ok = false; }
+          }
           if (!ok) {
             Object.keys(user).forEach(key => delete user[key]);
             Object.assign(user, previous);
+            if (previousAuditLog === undefined) delete data.adminAuditLog;
+            else data.adminAuditLog = previousAuditLog;
           }
         }
       }
@@ -4173,6 +4227,7 @@ window.logoutUser = logoutUser;
 window.deactivateUser = deactivateUser;
 window.restoreUser = restoreUser;
 window.countActiveAdministrators = countActiveAdministrators;
+window.getAdminAuditHistory = getAdminAuditHistory;
 window.previewUserBatchAction = previewUserBatchAction;
 window.applyUserBatchAction = applyUserBatchAction;
 window.showUserBatchPreview = showUserBatchPreview;
