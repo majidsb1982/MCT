@@ -2138,6 +2138,7 @@ Pages.settings = function (el) {
     userFilter.onchange = () => {
       window._mctUserFilter = userFilter.value;
       window._mctSelectedUserIds.clear();
+      window._mctSettingsOpenGroup = 'people';
       render();
     };
   }
@@ -2212,6 +2213,7 @@ Pages.settings = function (el) {
   bindBatch('userBatchRevoke', 'revokeCapability');
   document.getElementById('userBatchClear')?.addEventListener('click', () => {
     window._mctSelectedUserIds.clear();
+    window._mctSettingsOpenGroup = 'people';
     render();
   });
   const addU = document.getElementById('btnAddUser');

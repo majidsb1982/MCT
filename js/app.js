@@ -2614,7 +2614,11 @@ async function deactivateUser(userId, actor = currentUser(), renderAfter = true)
     Object.assign(target, previous);
     return false;
   }
-  if (renderAfter) { render(); toast('کاربر غیرفعال شد؛ سوابق او حفظ شده است'); }
+  if (renderAfter) {
+    window._mctSettingsOpenGroup = 'people';
+    render();
+    toast('کاربر غیرفعال شد؛ سوابق او حفظ شده است');
+  }
   return true;
 }
 
@@ -2634,7 +2638,11 @@ async function restoreUser(userId, actor = currentUser(), renderAfter = true) {
     Object.assign(target, previous);
     return false;
   }
-  if (renderAfter) { render(); toast('کاربر با موفقیت بازیابی شد'); }
+  if (renderAfter) {
+    window._mctSettingsOpenGroup = 'people';
+    render();
+    toast('کاربر با موفقیت بازیابی شد');
+  }
   return true;
 }
 
@@ -2755,6 +2763,7 @@ function showUserBatchPreview(action, payload = {}, userIds = [...(window._mctSe
       ...result.results.filter(item => !item.success).map(item => item.userId)];
     window._mctSelectedUserIds = new Set(failedIds);
     const previousScrollY = window.scrollY;
+    window._mctSettingsOpenGroup = 'people';
     overlay.remove();
     render();
     window.scrollTo(0, previousScrollY);

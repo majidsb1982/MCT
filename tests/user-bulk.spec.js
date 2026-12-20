@@ -99,6 +99,43 @@ test('bulk capability changes preserve the base role and unrelated grants', asyn
   expect(result.revokeState).toEqual({ role: 'follow', grants: ['reports'] });
 });
 
+test('bulk operations report partial persistence failure per target', async ({ page }) => {
+  await seedUsers(page, [
+    { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
+    { id: 'first', name: 'اول', role: 'follow', status: 'active' },
+    { id: 'second', name: 'دوم', role: 'follow', status: 'active' },
+  ]);
+
+  const result = await page.evaluate(async () => {
+    if (typeof applyUserBatchAction !== 'function') return { available: false };
+    const save = Store.save;
+    let calls = 0;
+    Store.save = async () => {
+      calls += 1;
+      return calls === 2 ? false : save();
+    };
+    let batch;
+    try {
+      batch = await applyUserBatchAction(['first', 'second'], 'grantCapability', { capability: 'backup' }, currentUser());
+    } finally {
+      Store.save = save;
+    }
+    return {
+      available: true,
+      batch,
+      first: Store.get().users.find(user => user.id === 'first').permissionGrants || [],
+      second: Store.get().users.find(user => user.id === 'second').permissionGrants || [],
+    };
+  });
+
+  expect(result.available).toBe(true);
+  expect(result.batch.success).toBe(1);
+  expect(result.batch.failed).toBe(1);
+  expect(result.batch.results.map(item => item.success)).toEqual([true, false]);
+  expect(result.first).toEqual(['backup']);
+  expect(result.second).toEqual([]);
+});
+
 test('failed persistence rolls back the affected capability and reports failure', async ({ page }) => {
   await seedUsers(page, [
     { id: 'admin', name: 'مدیر', role: 'admin', status: 'active' },
@@ -138,6 +175,11 @@ test('user selection and select-all stay within the active filter on a narrow mo
   await peopleShortcut.focus();
   await peopleShortcut.press('Enter');
   await expect(page.locator('.user-select-all-label')).toBeVisible();
+  await page.locator('.user-select-checkbox[data-user-id="support"]').check();
+  await page.locator('.user-select-checkbox[data-user-id="follow"]').check();
+  await expect(page.locator('#userBatchCount')).toContainText('۲');
+  await page.locator('#userBatchClear').click();
+  await expect(page.locator('#userBatchCount')).toContainText('۰');
   await page.locator('.user-select-all-label').click();
   await expect(page.locator('#userBatchCount')).toContainText('۴');
   const dimensions = await page.evaluate(() => ({
@@ -152,6 +194,8 @@ test('user selection and select-all stay within the active filter on a narrow mo
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.toolbar).toBeLessThanOrEqual(dimensions.viewport);
   expect(dimensions.buttons.every(button => button.width >= 44 && button.height >= 44)).toBe(true);
+  await page.locator('.user-select-all-label').click();
+  await expect(page.locator('#userBatchCount')).toContainText('۰');
 
   await page.locator('#userFilter').selectOption('inactive');
   await expect(page.locator('#userBatchCount')).toContainText('۰');
