@@ -26,8 +26,9 @@ test('successful lifecycle and capability changes create minimal before-and-afte
     const deactivated = await deactivateUser('follow', currentUser(), false);
     const restored = await restoreUser('follow', currentUser(), false);
     const granted = await applyUserBatchAction(['follow'], 'grantCapability', { capability: 'backup' }, currentUser());
+    const revoked = await applyUserBatchAction(['follow'], 'revokeCapability', { capability: 'backup' }, currentUser());
     return {
-      deactivated, restored, granted,
+      deactivated, restored, granted, revoked,
       events: Store.get().adminAuditLog || [],
     };
   });
@@ -35,9 +36,16 @@ test('successful lifecycle and capability changes create minimal before-and-afte
   expect(result.deactivated).toBe(true);
   expect(result.restored).toBe(true);
   expect(result.granted.success).toBe(1);
+  expect(result.revoked.success).toBe(1);
   expect(result.events.map(event => event.action)).toEqual([
-    'permission.grant', 'user.restore', 'user.deactivate',
+    'permission.revoke', 'permission.grant', 'user.restore', 'user.deactivate',
   ]);
+  expect(result.events[0]).toMatchObject({
+    actorId: 'admin', targetIds: ['follow'], action: 'permission.revoke',
+    before: { status: 'active', role: 'follow', permissionGrants: ['backup'] },
+    after: { status: 'active', role: 'follow', permissionGrants: [] },
+    outcome: 'success',
+  });
   expect(result.events[0]).toMatchObject({
     actorId: 'admin', targetIds: ['follow'], action: 'permission.grant',
     before: { status: 'active', role: 'follow', permissionGrants: [] },
