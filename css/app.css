@@ -1339,7 +1339,6 @@ body.dark .tp-count.tp-open{color:#fbbf24}
   padding:12px 0;
   border-bottom:1px solid var(--ln);
 }
-.admin-audit-entry:last-child{border-bottom:0}
 .admin-audit-entry>b{
   flex:0 1 auto;
   min-width:0;
