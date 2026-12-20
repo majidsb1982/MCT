@@ -33,7 +33,7 @@ const STORAGE_KEYS = {
  * Each migration adds new fields with defaults, preserving existing data
  */
 const DEFAULT_STATE = {
-  v: 25,
+  v: 27,
   members: [],
   classes: [{ dow: 3, start: '19:00', end: '21:00' }],
   extra: [],
@@ -47,6 +47,7 @@ const DEFAULT_STATE = {
   period: { title: 'دوره جاری', attendIds: [], feeIds: [], hwIds: [], note: '' },
   doorChecks: {},
   activityLog: [],
+  adminAuditLog: [],
   assignments: { attend: {}, fee: {} },
   pinned: [],
   sessionNotes: {},

@@ -43,3 +43,10 @@ These helpers are shared by attendance, fees, supporter reports, homework, and d
 The four local roles (`admin`, `support`, `follow`, and `view`) are mapped through `ROLE_PERMS`. `getEffectivePermissions(user, data)` returns a boolean capability map and `canUser(user, capability, data)` performs a fail-closed capability check. Unknown roles, unknown capabilities, and absent authenticated users receive no capabilities. The built-in local admin fallback is available only when login is not required and no user records exist.
 
 These checks protect application actions and user experience within the current browser session. They are **not server-side authorization**: a person with access to the same device, browser developer tools, or local storage may inspect or alter local state. Do not treat local PINs or role flags as protection for sensitive multi-user data. Production multi-user deployment requires authenticated identities and server-side authorization on every read and write, as described in the synchronization roadmap.
+
+
+## Administrative audit history
+
+Schema version 27 stores a bounded `adminAuditLog` alongside the local application data. Successful user deactivation, restoration, and additive capability grant/revoke operations persist a minimal audit event in the same atomic save as the change. If that save fails, both the user mutation and its staged audit event are rolled back. The log retains at most 500 events and the settings view displays the latest 100 only to an active account whose persisted base role is `admin`.
+
+Audit payloads contain actor and target IDs, action, timestamp, outcome, and only lifecycle/role/capability state before and after the change. PINs, PIN hashes, salts, private notes, and member health details are never copied into audit entries. This is a local accountability feature, not a tamper-proof server audit service; local storage remains editable by someone with device access.
