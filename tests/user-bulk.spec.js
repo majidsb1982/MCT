@@ -24,7 +24,8 @@ test('bulk preview deduplicates explicit targets and blocks the final active adm
     const before = Store.get().users.map(user => ({ id: user.id, status: user.status }));
     const preview = previewUserBatchAction(['follow', 'follow', 'second-admin', 'missing'], 'deactivate', {}, currentUser());
     const after = Store.get().users.map(user => ({ id: user.id, status: user.status }));
-    const lastAdmin = previewUserBatchAction(['second-admin'], 'deactivate', {}, currentUser());
+    Store.get().users.find(user => user.id === 'second-admin').status = 'inactive';
+    const lastAdmin = previewUserBatchAction(['admin'], 'deactivate', {}, currentUser());
     return { available: true, before, after, preview, lastAdmin };
   });
 
