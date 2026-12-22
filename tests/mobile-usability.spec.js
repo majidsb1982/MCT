@@ -35,3 +35,40 @@ test('mobile audit entries remain readable and wrap long identifiers', async ({ 
   expect(widths.page, 'Long audit identifiers must not cause horizontal page overflow')
     .toBeLessThanOrEqual(widths.viewport + 1);
 });
+
+test('audit history remains within narrow mobile viewports', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const fixture = document.createElement('section');
+    fixture.id = 'mobile-audit-matrix-fixture';
+    fixture.style.cssText = 'box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:12px';
+    fixture.innerHTML = '<div class="admin-audit-entry"><b>تغییر دسترسی مدیریتی</b><small>permission-change-target-with-a-very-long-unbroken-identifier-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ · ۱۴۰۵/۱۰/۰۱</small></div>';
+    document.querySelector('#app').append(fixture);
+  });
+
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const dimensions = await page.locator('#mobile-audit-matrix-fixture').evaluate(fixture => {
+      const row = fixture.querySelector('.admin-audit-entry');
+      const detail = row.querySelector('small');
+      return {
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+        fixture: fixture.getBoundingClientRect().width,
+        row: row.getBoundingClientRect().width,
+        detail: detail.getBoundingClientRect().width,
+        overflowWrap: getComputedStyle(detail).overflowWrap,
+        minWidth: getComputedStyle(row).minWidth,
+      };
+    });
+
+    expect(dimensions.document, `document must not overflow at ${width}px`)
+      .toBeLessThanOrEqual(dimensions.viewport + 1);
+    expect(dimensions.row, `audit row must stay inside its card at ${width}px`)
+      .toBeLessThanOrEqual(dimensions.fixture + 1);
+    expect(dimensions.detail, `audit details must have a constrained width at ${width}px`)
+      .toBeLessThanOrEqual(dimensions.row + 1);
+    expect(dimensions.overflowWrap).toBe('anywhere');
+    expect(dimensions.minWidth).toBe('0px');
+  }
+});
