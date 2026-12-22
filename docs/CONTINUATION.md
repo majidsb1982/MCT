@@ -620,7 +620,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 ### وضعیت تازهٔ CI و PRها
 - PR #120 head `b6ab781d72104c3d0d12bb193703e46f44a09be3` همچنان باز و Draft است.
 - روی این head، Unit run `50645880712` و Lint run `50645880721` موفق شدند؛ Browser run `50645880788` لغو شد. اجرای تازه‌تر پس از بازبینی در حال اجراست: Browser run `51002166661` در زمان ثبت این یادداشت in_progress؛ Unit run `51002166662` و Lint run `51002166671` لغو شده‌اند. هیچ‌یک از وضعیت‌های pending/cancelled موفق تلقی نمی‌شوند.
-- PR #119 head `9218d730613ce0dbee696c2d80ffb7e92c03fa1b`: Unit و Lint روی اجرای قبلی موفق‌اند؛ Browser run `50612194737` در اجرای بعدی لغو شده و نتیجهٔ Browser تأییدشده‌ای برای head ثبت نشده است.
+- PR #119 head `9218d730613ce0dbee696c2d80ffb7e92c03fa1b`: Unit و Lint روی اجرای قبلی موفق‌اند؛ Browser run `50612198945` در اجرای بعدی لغو شده و نتیجهٔ Browser تأییدشده‌ای برای head ثبت نشده است.
 - PR #122 ایجاد شد: https://github.com/majidsb1982/MCT/pull/122
   - branch: `test/mobile-audit-viewport-matrix-2026-12-22`
   - commit: `a3c9d9cf82ef5b8fdfb9b02ebf81ff10721f70da`
