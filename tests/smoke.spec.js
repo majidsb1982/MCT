@@ -2131,3 +2131,13 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
 });
+
+
+test('calendar shortcut opens the calendar popup without a modal runtime error', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.locator('#fabAi').click();
+  await expect(page.locator('.calendar-popup')).toBeVisible();
+  expect(pageErrors, 'calendar popup must use the modal panel DOM element').toEqual([]);
+});
