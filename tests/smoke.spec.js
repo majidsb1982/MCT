@@ -2131,3 +2131,16 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
 });
+
+
+test('member editor renders the configured member-role choices without a boot error', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#nav button[aria-label="اعضا"]').click();
+  await page.getByRole('button', { name: /افزودن عضو جدید/ }).click();
+
+  await expect(page.locator('#bootError')).toBeHidden();
+  const roleChoices = page.locator('.fRole');
+  await expect(roleChoices.first()).toBeVisible();
+  expect(await roleChoices.count()).toBeGreaterThan(0);
+  await expect(roleChoices).toHaveJSProperty('length', await roleChoices.count());
+});
