@@ -759,3 +759,16 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #122: Unit و Lint موفق، Browser job `159982017962` لغو شده؛ PR #120: اجرای Browser job `159982025976` لغو شده. هر دو artifactهای کامل report/trace را بارگذاری کردند.
 - در artifact #122، snapshot فرم عضو خطای `ROLES is not defined` را نشان می‌دهد؛ artifact همچنین خطای runtime مستقل `o.querySelector is not a function` دارد که هنوز منشأیابی نشده است.
 - هیچ PR ادغام نشده، main و داده‌های واقعی کاربران تغییر نکرده و هیچ آزمونی حذف یا تضعیف نشده است.
+
+
+### ردیابی خطای مستقل تقویم و شروع TDD — 2026-12-26
+- trace فایل `smoke-home-calendar-shortc-...mobile-chromium/trace.zip` از artifact #122 استخراج شد. stack دقیق خطا:
+  `TypeError: o.querySelector is not a function`
+  `at $ (js/pages.js?v=137:293:21)`
+  `at window.openCalendarSettings (js/pages.js?v=137:404:3)`
+  `at fab.onclick (js/app.js?v=137:4138:54)`
+- بررسی قرارداد `modal()` در `js/modules/ui.js` نشان داد این تابع `{ overlay, panel }` برمی‌گرداند؛ اما `openCalendarSettings` نتیجه را مانند عنصر DOM واحد استفاده کرده و مستقیماً `o.querySelector` را صدا می‌زند. این عدم تطابق قرارداد، منشأ مشخص خطاست؛ هشدار عمومی cancellation علت این خطای JavaScript نیست.
+- شاخهٔ مستقل `test/calendar-popup-modal-contract-2026-12-26` از head PR #122 ساخته شد. تست رفتاری فقط بازکردن تقویم از میانبر سربرگ، نمایش `.calendar-popup` و نبود pageerror را بررسی می‌کند.
+- commit تست: `c1ce0c752b842e8c9a1c9e03b05798532a11250d`; PR #125 به‌صورت Draft و test-only ایجاد شد: https://github.com/majidsb1982/MCT/pull/125. هیچ کد production هنوز تغییر نکرده است.
+- وضعیت CI PR #125 در لحظهٔ ثبت این یادداشت هنوز از API اجراها بازنگشته/ثبت نشده؛ RED معتبر باید از اجرای همین تست استخراج شود، نه صرفاً از trace قدیمی.
+- گام بعد: اجرای تست جدید را بررسی کن؛ پس از red معتبر، فقط مصرف‌کنندهٔ `modal()` در `openCalendarSettings` را با قرارداد `{overlay,panel}` همسو کن، تست متمرکز را دوباره اجرا کن و سپس Browser کامل را بررسی کن. مسیر `openReportPanel` نیز باید جداگانه بررسی شود، چون آن هم از `modal()` استفاده می‌کند.
