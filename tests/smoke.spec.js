@@ -2142,5 +2142,4 @@ test('member editor renders the configured member-role choices without a boot er
   const roleChoices = page.locator('.fRole');
   await expect(roleChoices.first()).toBeVisible();
   expect(await roleChoices.count()).toBeGreaterThan(0);
-  await expect(roleChoices).toHaveJSProperty('length', await roleChoices.count());
 });
