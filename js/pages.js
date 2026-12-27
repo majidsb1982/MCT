@@ -287,10 +287,11 @@ window.openCalendarSettings = function () {
   const d = Store.get();
   let view = Jalali.today(),
     selected = Jalali.today();
-  const o = modal(
+  const { overlay, panel: o } = modal(
     '<div class="calendar-popup" dir="rtl" style="min-width:0;max-width:640px"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><h2 style="margin:0;font-size:1.15rem">تقویم و جلسات</h2><button type="button" class="btn sm ghost" id="calClose">بستن</button></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0"><button type="button" class="btn sm ghost" id="calPrev" aria-label="ماه قبل">‹ ماه قبل</button><b id="calMonth"></b><button type="button" class="btn sm ghost" id="calNext" aria-label="ماه بعد">ماه بعد ›</button></div><div id="calGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px"></div><div id="calDetails" class="card" style="margin-top:12px;padding:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn p" id="calAttend" style="flex:1">ثبت حضور این تاریخ</button><button type="button" class="btn ghost" id="calExport">خروجی تقویم</button><button type="button" class="btn ghost" id="calManage">مدیریت کلاس‌ها</button></div></div>'
   );
   const $ = id => o.querySelector('#' + id);
+  const closeCalendar = () => closeModal(overlay);
   const keyOf = j => Jalali.toKey(j);
   const isoOf = j => {
     const g = Jalali.toG(j.jy, j.jm, j.jd);
@@ -401,7 +402,7 @@ window.openCalendarSettings = function () {
       '</p>';
     return h;
   }
-  $('calClose').onclick = () => o.remove();
+  $('calClose').onclick = () => closeCalendar();
   $('calPrev').onclick = () => {
     view.jm--;
     if (view.jm < 1) {
@@ -420,7 +421,7 @@ window.openCalendarSettings = function () {
   };
   $('calAttend').onclick = () => {
     const key = keyOf(selected);
-    o.remove();
+    closeCalendar();
     if (typeof setSel === 'function') setSel(key);
     go('attend');
   };
@@ -429,7 +430,7 @@ window.openCalendarSettings = function () {
     else toast('خروجی تقویم در دسترس نیست');
   };
   $('calManage').onclick = () => {
-    o.remove();
+    closeCalendar();
     window._mctSettingsOpenGroup = 'calendar';
     go('settings');
   };
