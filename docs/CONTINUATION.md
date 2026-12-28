@@ -878,7 +878,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #132: https://github.com/majidsb1982/MCT/pull/132 ؛ commit `7641f568c4a7d1396e7843c1d4617607dc687caf`.
 - اصلاح فقط در `js/modules/ui.js` است: `modal()` اکنون خود عنصر overlay را برمی‌گرداند و `.overlay` (ارجاع به خودش) و `.panel` را روی آن در دسترس می‌گذارد. این قرارداد هم مصرف‌کنندگان قدیمی DOM-element و هم کدهای جدید destructuring را پشتیبانی می‌کند؛ نیازی به اصلاح پراکندهٔ ده‌ها call site نیست.
 - PR #131: Browser run `52230754491` در حال اجراست؛ Unit run `52230754511` و Lint run `52230754483` به‌دلیل اجرای commit جدیدتر cancelled شدند؛ Validate run `52230754538` queued است. اجرای قدیمی‌تر Browser `52230741473` pending است.
-- PR #132: Unit `52230761024` queued، Lint `52230761009` pending، Validate `52230761008` queued و Browser `52230761079` pending هستند. هیچ نتیجهٔ GREEN برای این اصلاح ادعا نمی‌شود.
+- PR #132: Unit `52230761024` موفق (job `161517821615`)، Lint `52230761009` موفق (job `161517821383`)، Validate `52230761008` موفق (job `161517816185`)؛ Browser `52230761079` هنوز pending و بدون job قابل مشاهده است. نتیجهٔ GREEN مرورگر هنوز وجود ندارد.
 - PR #129 documentation Validate run `52230715154` موفق است.
 
 
