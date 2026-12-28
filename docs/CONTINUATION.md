@@ -880,3 +880,11 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #131: Browser run `52230754491` در حال اجراست؛ Unit run `52230754511` و Lint run `52230754483` به‌دلیل اجرای commit جدیدتر cancelled شدند؛ Validate run `52230754538` queued است. اجرای قدیمی‌تر Browser `52230741473` pending است.
 - PR #132: Unit `52230761024` queued، Lint `52230761009` pending، Validate `52230761008` queued و Browser `52230761079` pending هستند. هیچ نتیجهٔ GREEN برای این اصلاح ادعا نمی‌شود.
 - PR #129 documentation Validate run `52230715154` موفق است.
+
+
+### بازبینی زنجیرهٔ موبایل/ممیزی پیش از اجرای ترکیبی
+- PR #104 release branch head `3e4c4097b18ddfc6f628d1e5d9f66c4efc94ef9d`: Browser runهای `50593068702`, `50478167399`, `50462077742`, `50461952403`, `50399059762` همگی cancelled هستند؛ هیچ اجرای کامل Browser موفقی برای این head مشاهده نشد.
+- PR #119 audit branch head `9218d730613ce0dbee696c2d80ffb7e92c03fa1b`: Unit `50612194719` و Lint `50612194734` موفق؛ Browser `50639122137` cancelled.
+- PR #120 mobile usability head `b6ab781d72104c3d0d12bb193703e46f44a09be3`: Unit `50645880712` و Lint `50645880721` موفق؛ Browser `50645880788` cancelled. اجرای بعدی `51002166661` نیز cancelled.
+- PR #122 narrow viewport head `a3c9d9cf82ef5b8fdfb9b02ebf81ff10721f70da`: Unit `51002172398` و Lint `51002172350` موفق؛ Browser `51002172331` cancelled؛ اجرای بعدی `51915498060` نیز cancelled.
+- بنابراین مانع مشترک این زنجیره، نبود نتیجهٔ کامل Playwright برای ترکیب نهایی است؛ Unit/Lint موفق به‌تنهایی تأیید موبایل محسوب نمی‌شوند. اجرای Browser PR #132 روی زنجیرهٔ تجمیع‌شده باید gate اصلی بعدی باشد.
