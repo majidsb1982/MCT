@@ -925,3 +925,5 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #138 Browser run `52231545674` / job `161520301905` در نصب Playwright؛ fast checks هنوز queued هستند.
 
 - نتیجهٔ Unit در PR #137 نهایی شد: run `52231436495` / job `161519952855` موفق؛ همراه با Lint و Validate سبز. Browser همچنان در اجرای Playwright است.
+
+- PR #135 به‌روزرسانی شد و تست واحد مستقل برای sanitization backup نیز به `tests/unit/store.test.js` اضافه شد؛ آخرین commit `00216ef258c395844f4612b76b5313fe762f5d9b`. این تست حذف PIN/privateNote/credential، حذف capability ناشناخته و یکتاسازی target IDها را می‌سنجد. workflow مربوط به commit تازه هنوز در GitHub قابل مشاهده نبود.
