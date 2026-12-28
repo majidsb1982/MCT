@@ -2141,3 +2141,16 @@ test('calendar shortcut opens the calendar popup without a modal runtime error',
   await expect(page.locator('.calendar-popup')).toBeVisible();
   expect(pageErrors, 'calendar popup must use the modal panel DOM element').toEqual([]);
 });
+
+
+test('report panel opens and closes through the modal wrapper without runtime errors', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => openReportPanel('stats'));
+  await expect(page.locator('.modal-overlay .modal-panel')).toBeVisible();
+  await expect(page.locator('#reportPanelClose')).toBeVisible();
+  expect(pageErrors, 'report panel must use the modal panel DOM element').toEqual([]);
+  await page.locator('#reportPanelClose').click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
