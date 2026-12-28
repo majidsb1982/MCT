@@ -32,6 +32,62 @@ import {
 // ============ Expose Calendar as Jalali (global) ============
 window.Jalali = { toJ, toG, mLen, today, fmt, toFa, toKey, fromKey, dow, MN, DN };
 
+const ADMIN_AUDIT_CAPABILITIES = new Set([
+  'home', 'attend', 'fees', 'members', 'homework', 'tasks', 'settings', 'help',
+  'more', 'reports', 'privateNotes', 'delete', 'backup', 'report', 'shareSupport', 'edit',
+]);
+
+function sanitizeImportedAdminAuditState(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const permissionGrants = Array.isArray(state.permissionGrants)
+    ? [...new Set(
+        state.permissionGrants
+          .filter(permission => ADMIN_AUDIT_CAPABILITIES.has(permission))
+          .slice(0, 50)
+      )]
+    : [];
+  return {
+    status: state.status === 'inactive' ? 'inactive' : 'active',
+    role: typeof state.role === 'string' ? state.role.slice(0, 40) : '',
+    permissionGrants,
+  };
+}
+
+function sanitizeImportedAdminAuditEvent(event) {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return null;
+  const allowedActions = ['user.deactivate', 'user.restore', 'permission.grant', 'permission.revoke'];
+  if (
+    typeof event.id !== 'string' || !event.id.length || event.id.length > 128 ||
+    typeof event.actorId !== 'string' || !event.actorId.length || event.actorId.length > 128 ||
+    !allowedActions.includes(event.action) ||
+    event.outcome !== 'success' ||
+    !Array.isArray(event.targetIds)
+  ) return null;
+
+  const targetIds = [...new Set(
+    event.targetIds.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 128)
+  )].slice(0, 50);
+  const occurredAt = new Date(event.occurredAt);
+  if (!targetIds.length || Number.isNaN(occurredAt.getTime())) return null;
+
+  return {
+    id: event.id,
+    actorId: event.actorId,
+    action: event.action,
+    targetIds,
+    before: sanitizeImportedAdminAuditState(event.before),
+    after: sanitizeImportedAdminAuditState(event.after),
+    occurredAt: occurredAt.toISOString(),
+    outcome: 'success',
+  };
+}
+
+function sanitizeAdminAuditLog(value) {
+  return Array.isArray(value)
+    ? value.map(sanitizeImportedAdminAuditEvent).filter(Boolean).slice(0, 500)
+    : [];
+}
+
 // ============ Expose Store (global) ============
 let data;
 let loadError = null;
@@ -220,6 +276,7 @@ async function internalLoad() {
     if (!Array.isArray(data.adminAuditLog)) data.adminAuditLog = [];
     data.v = 27;
   }
+  data.adminAuditLog = sanitizeAdminAuditLog(data.adminAuditLog);
   data.settings = Object.assign({}, StoreModule.DEF.settings, data.settings || {});
   data.groups = data.groups || ['عمومی'];
 }
@@ -316,6 +373,7 @@ window.Store = {
       if (!Array.isArray(o.adminAuditLog)) o.adminAuditLog = [];
       o.v = 27;
     }
+    o.adminAuditLog = sanitizeAdminAuditLog(o.adminAuditLog);
     const previous = data;
     const previousLoadError = loadError;
     data = o;
