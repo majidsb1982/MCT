@@ -267,18 +267,18 @@ function openReportPanel(kind) {
   } else {
     return;
   }
-  const o = modal(
+  const { overlay, panel } = modal(
     '<h3 style="font-weight:800">' +
       titles[kind] +
       '</h3>' +
       body +
       '<div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="reportPanelClose" style="flex:1">بستن</button></div>'
   );
-  const close = $('#reportPanelClose', o);
-  if (close) close.onclick = () => o.remove();
-  o.addEventListener('click', event => {
+  const close = panel.querySelector('#reportPanelClose');
+  if (close) close.onclick = () => closeModal(overlay);
+  panel.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (button && button.id !== 'reportPanelClose') o.remove();
+    if (button && button.id !== 'reportPanelClose') closeModal(overlay);
   });
 }
 window.openReportPanel = openReportPanel;
