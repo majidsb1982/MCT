@@ -14,9 +14,9 @@ test('HTML assets, service-worker cache and internal module imports use one cach
     readFile(path.join(root, 'js/modules/store.js'), 'utf8'),
   ]);
 
-  const htmlVersions = [...html.matchAll(/(?:src|href)="[^"]+\\?v=(\\d+)"/g)].map(match => match[1]);
-  const workerVersions = [...worker.matchAll(/\\?v=(\\d+)/g)].map(match => match[1]);
-  const internalVersions = [...(core + '\\n' + store).matchAll(/from\\s+['"][^'"]+\\?v=(\\d+)['"]/g)].map(match => match[1]);
+  const htmlVersions = [...html.matchAll(/(?:src|href)="[^"]+\?v=(\d+)"/g)].map(match => match[1]);
+  const workerVersions = [...worker.matchAll(/\?v=(\d+)/g)].map(match => match[1]);
+  const internalVersions = [...(core + '\n' + store).matchAll(/from\s+['"][^'"]+\?v=(\d+)['"]/g)].map(match => match[1]);
   const versions = [...htmlVersions, ...workerVersions, ...internalVersions];
 
   assert.ok(htmlVersions.length > 0, 'HTML must declare versioned assets');
