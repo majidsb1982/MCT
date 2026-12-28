@@ -927,3 +927,6 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - نتیجهٔ Unit در PR #137 نهایی شد: run `52231436495` / job `161519952855` موفق؛ همراه با Lint و Validate سبز. Browser همچنان در اجرای Playwright است.
 
 - PR #135 به‌روزرسانی شد و تست واحد مستقل برای sanitization backup نیز به `tests/unit/store.test.js` اضافه شد؛ آخرین commit `00216ef258c395844f4612b76b5313fe762f5d9b`. این تست حذف PIN/privateNote/credential، حذف capability ناشناخته و یکتاسازی target IDها را می‌سنجد. workflow مربوط به commit تازه هنوز در GitHub قابل مشاهده نبود.
+
+
+- برای جلوگیری از شاخه‌های موازی ناسازگار، PR #139: https://github.com/majidsb1982/MCT/pull/139 ساخته شد؛ شاخهٔ آن از head به‌روز PR #135 منشعب شده و هم sanitizer ممیزی را از base حفظ می‌کند و هم cache regression + اصلاح v137 را در همان زنجیره حمل می‌کند. head فعلی `3664d150caeb7ec488f44fef5a924af89cb09307`. این PR مسیر تجمیع‌شدهٔ پیشنهادی برای دو اصلاح است؛ اجرای CI آن هنوز قابل مشاهده نبود.
