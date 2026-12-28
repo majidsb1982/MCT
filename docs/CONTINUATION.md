@@ -888,3 +888,21 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #120 mobile usability head `b6ab781d72104c3d0d12bb193703e46f44a09be3`: Unit `50645880712` و Lint `50645880721` موفق؛ Browser `50645880788` cancelled. اجرای بعدی `51002166661` نیز cancelled.
 - PR #122 narrow viewport head `a3c9d9cf82ef5b8fdfb9b02ebf81ff10721f70da`: Unit `51002172398` و Lint `51002172350` موفق؛ Browser `51002172331` cancelled؛ اجرای بعدی `51915498060` نیز cancelled.
 - بنابراین مانع مشترک این زنجیره، نبود نتیجهٔ کامل Playwright برای ترکیب نهایی است؛ Unit/Lint موفق به‌تنهایی تأیید موبایل محسوب نمی‌شوند. اجرای Browser PR #132 روی زنجیرهٔ تجمیع‌شده باید gate اصلی بعدی باشد.
+
+
+### ادامهٔ بررسی مستقل ممیزی و کش موبایل — 2026-12-28
+- PR #133: https://github.com/majidsb1982/MCT/pull/133 ؛ commit `e5ba9b2437b29a4053060aa0a257a8332d12a1e3`. اصلاح سه index اشتباه در تست ترتیب رویدادهای ممیزی؛ چون writer از `unshift()` استفاده می‌کند، ترتیب مورد انتظار پس از deactivate/restore/grant/revoke برابر revoke, grant, restore, deactivate است. Validate run `52231261077` موفق.
+- در بازبینی مسیر import ممیزی مشخص شد PR #119 آرایهٔ `adminAuditLog` را بدون پالایش می‌پذیرد؛ این با قرارداد قدیمی PR #68 برای حذف credential/PIN/private note و capability ناشناخته مغایر است.
+- PR #134: https://github.com/majidsb1982/MCT/pull/134 ؛ test-only commit `b8ba2124226f3b93b9786656a517fa5f2509c0d4`، تست ورود backup مخرب و حذف فیلدهای خصوصی.
+- PR #135: https://github.com/majidsb1982/MCT/pull/135 ؛ commit `1615ff082887ccad392c5b5b67af114b21780244`. sanitizer allowlist برای event/action/state/capability و محدودسازی تعداد/طول؛ اعمال در import backup و load دادهٔ محلی. Unit `52231327879`, Lint `52231327991`, Validate `52231327866` موفق؛ Browser `52231327925` / job `161519618524` در نصب Playwright.
+- بازبینی کش PWA نشان داد mismatch قدیمی همچنان در شاخهٔ release/audit وجود دارد: HTML و service worker روی v137 ولی importهای داخلی `js/core.js` و `js/modules/store.js` روی v132 هستند. این مورد پیش‌تر با RED در زنجیرهٔ PR #108 و اصلاح PR #111 مستند شده بود، اما به زنجیرهٔ فعلی #119 منتقل نشده است.
+- PR #136: https://github.com/majidsb1982/MCT/pull/136 ؛ test-only commit `b7a54b5a87674c760fb8843e38635a8814e0c073`، بازگرداندن تست consistency به زنجیرهٔ فعلی.
+- PR #137: https://github.com/majidsb1982/MCT/pull/137 ؛ commits `6729ce79bd181ed8d900f581f8a8bf12c1de56a7` و `0b5142fa0636391b1264e5eeff7e117603c926de`، همسان‌سازی سه import داخلی با v137. هنوز workflow تازه‌ای برای head نهایی قابل مشاهده نبود.
+- PR #134: Unit `52231301565`، Lint `52231301664` و Validate `52231301559` موفق؛ Browser `52231301584` / job `161519535808` در اجرای Playwright desktop/mobile.
+- PR #136: Unit `52231409965`، Lint `52231409995` و Validate `52231410120` در صف؛ Browser `52231410036` / job `161519870848` در نصب Playwright.
+- هیچ PR merge نشده، هیچ تغییر مستقیمی روی main انجام نشده و هیچ تستی حذف/تضعیف نشده است.
+
+### گام‌های ادامه
+1. تأیید نتیجهٔ Browser برای #134/#135 و #136 و سپس #137.
+2. پس از اجرای #137، بررسی اینکه تست cache consistency سبز شده و full desktop/mobile suite هم بدون regression تکمیل شده است.
+3. ادامهٔ ممیزی مسیرهای bulk admin و mobile shell در شاخه‌های #104/#115/#119/#120/#122؛ از ادغام موازی و ناسازگار شاخه‌ها خودداری شود.
