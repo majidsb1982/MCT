@@ -453,7 +453,10 @@ export function modal(html) {
   panel.innerHTML = html;
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
-  return { overlay, panel };
+  /* Keep the original overlay-element API while exposing the panel explicitly. */
+  overlay.overlay = overlay;
+  overlay.panel = panel;
+  return overlay;
 }
 
 /* closeModal(overlay) — حذف پنجرهٔ شناور */
