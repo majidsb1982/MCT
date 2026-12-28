@@ -959,3 +959,10 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #141 fix follow-up: commit `aed08b597dcf9f421d7589a0422f2ad69a61b0e9`، فقط تغییر modal() در js/modules/ui.js: overlay به‌عنوان HTMLElement بازگردانده می‌شود و `.overlay` (self-reference) و `.panel` به آن متصل‌اند؛ این کمترین adapter برای حفظ callerهای قدیمی و destructuring جدید است. PR #141 بر پایهٔ PR #140 ساخته شده و هنوز workflow head آن در فهرست runها ظاهر نشده؛ نتیجهٔ سبز ادعا نمی‌شود.
 - PR #139 Browser rerun run `52245382097` / job `161564136123` اکنون از نصب مرورگر عبور کرده و در اجرای کامل Playwright desktop/mobile است. نتیجه هنوز pending است.
 - PR #141 به‌تنهایی همهٔ Browser failures را حل نمی‌کند؛ artifact قبلی علاوه بر modal، خطاهای مستقل ROLES، datePick، STK، randSalt و validation backup period را نیز نشان داده است. این موارد برای شاخه‌های تست/اصلاح جداگانه باقی می‌مانند.
+
+
+### آخرین وضعیت CI شاخهٔ modal — 2026-12-28 (07:14 UTC)
+- PR #139 Browser rerun `52245382097` / job `161564136123`: setup و نصب Playwright کامل شده، step اجرای کامل Playwright فعال است؛ نتیجه نهایی ندارد.
+- PR #140 Browser run `52245506182` / job `161564521500`: در مرحلهٔ نصب وابستگی‌های تست است؛ تست regression هنوز اجرا/نتیجه‌گیری نشده. Unit `52245387601` و Lint `52245387599` موفق‌اند.
+- PR #141 head `aed08b597dcf9f421d7589a0422f2ad69a61b0e9`: workflowهای تازه ظاهر شدند؛ Browser `52245514328` pending، Unit `52245514296`، Lint `52245514301` و Validate `52245514270` در حال اجرا هستند. تا پایان این gateها هیچ نتیجهٔ سبز برای اصلاح modal اعلام نشود.
+- PR #141 بر اساس تست‌اول PR #140 ساخته شده است؛ با این حال log شکست دقیق تست جدید PR #140 هنوز در دسترس نیست. Artifact قبلی PR #139 شاهد مستقل شکست قرارداد modal در مصرف‌کننده‌های واقعی است؛ تأیید مستقیم RED در اجرای #140 همچنان لازم است.
