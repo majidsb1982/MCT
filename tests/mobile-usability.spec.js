@@ -72,3 +72,65 @@ test('audit history remains within narrow mobile viewports', async ({ page }) =>
     expect(dimensions.minWidth).toBe('0px');
   }
 });
+
+
+test('real administrator audit history fits narrow mobile viewports', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const data = Store.get();
+    data.users = [{ id: 'mobile-audit-admin', name: 'مدیر', role: 'admin', status: 'active' }];
+    data.currentUserId = 'mobile-audit-admin';
+    data.settings.requireLogin = false;
+    data.adminAuditLog = [
+      {
+        id: 'mobile-audit-1', actorId: 'mobile-audit-admin', action: 'user.deactivate',
+        targetIds: ['member-with-a-long-identifier-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+        before: { status: 'active', role: 'follow', permissionGrants: [] },
+        after: { status: 'inactive', role: 'follow', permissionGrants: [] },
+        occurredAt: '2026-12-20T07:00:00.000Z', outcome: 'success',
+      },
+      {
+        id: 'mobile-audit-2', actorId: 'mobile-audit-admin', action: 'permission.grant',
+        targetIds: ['another-very-long-member-identifier-9876543210-ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+        before: { status: 'active', role: 'support', permissionGrants: [] },
+        after: { status: 'active', role: 'support', permissionGrants: ['reports'] },
+        occurredAt: '2026-12-20T07:01:00.000Z', outcome: 'success',
+      },
+    ];
+    await Store.save();
+    route = 'settings';
+    render();
+  });
+
+  const peopleShortcut = page.locator('.settings-shortcut[data-settings-group="people"]');
+  await peopleShortcut.focus();
+  await peopleShortcut.press('Enter');
+  const card = page.locator('#adminAuditCard');
+  await expect(card).toBeVisible();
+  await expect(card.locator('.admin-audit-entry')).toHaveCount(2);
+
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const dimensions = await card.evaluate(element => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      card: element.getBoundingClientRect().width,
+      rows: [...element.querySelectorAll('.admin-audit-entry')].map(row => ({
+        width: row.getBoundingClientRect().width,
+        detail: row.querySelector('small').getBoundingClientRect().width,
+        minWidth: getComputedStyle(row).minWidth,
+        overflowWrap: getComputedStyle(row.querySelector('small')).overflowWrap,
+      })),
+    }));
+
+    expect(dimensions.document, `real settings page must not overflow at ${width}px`)
+      .toBeLessThanOrEqual(dimensions.viewport + 1);
+    for (const row of dimensions.rows) {
+      expect(row.width, `audit row must stay inside the real card at ${width}px`)
+        .toBeLessThanOrEqual(dimensions.card + 1);
+      expect(row.detail).toBeLessThanOrEqual(row.width + 1);
+      expect(row.minWidth).toBe('0px');
+      expect(row.overflowWrap).toBe('anywhere');
+    }
+  }
+});
