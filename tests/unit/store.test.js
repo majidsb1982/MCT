@@ -274,3 +274,49 @@ test('admin audit history is initialized by migration and survives backup import
 });
 
 console.log('✅ Store layer unit tests completed successfully');
+
+
+test('Store.importObj sanitizes untrusted administrative audit events', async () => {
+  const imported = await Store.importObj({
+    v: 27,
+    members: [],
+    users: [{ id: 'audit-admin', name: 'مدیر', role: 'admin', status: 'active' }],
+    currentUserId: 'audit-admin',
+    settings: {},
+    adminAuditLog: [{
+      id: 'audit-unit-import',
+      actorId: 'audit-admin',
+      action: 'user.deactivate',
+      targetIds: ['audit-target', '__proto__', 'audit-target'],
+      before: {
+        status: 'active',
+        role: 'view',
+        permissionGrants: ['reports', 'credential-secret'],
+        pin: '1234',
+        privateNote: 'یادداشت محرمانه',
+      },
+      after: {
+        status: 'inactive',
+        role: 'view',
+        permissionGrants: [],
+        pinHash: 'secret-hash',
+      },
+      occurredAt: '2026-12-11T08:00:00.000Z',
+      outcome: 'success',
+      privateNote: 'یادداشت محرمانه',
+      credential: 'secret-token',
+    }],
+  });
+
+  assert.strictEqual(imported, true);
+  assert.deepStrictEqual(Store.get().adminAuditLog, [{
+    id: 'audit-unit-import',
+    actorId: 'audit-admin',
+    action: 'user.deactivate',
+    targetIds: ['audit-target'],
+    before: { status: 'active', role: 'view', permissionGrants: ['reports'] },
+    after: { status: 'inactive', role: 'view', permissionGrants: [] },
+    occurredAt: '2026-12-11T08:00:00.000Z',
+    outcome: 'success',
+  }]);
+});
