@@ -453,7 +453,11 @@ export function modal(html) {
   panel.innerHTML = html;
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
-  return { overlay, panel };
+  // Keep the historical DOM-element contract for existing callers while exposing
+  // named references for newer code that destructures the modal parts.
+  overlay.overlay = overlay;
+  overlay.panel = panel;
+  return overlay;
 }
 
 /* closeModal(overlay) — حذف پنجرهٔ شناور */
