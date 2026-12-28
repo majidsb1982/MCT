@@ -46,19 +46,19 @@ test('successful lifecycle and capability changes create minimal before-and-afte
     after: { status: 'active', role: 'follow', permissionGrants: [] },
     outcome: 'success',
   });
-  expect(result.events[0]).toMatchObject({
+  expect(result.events[1]).toMatchObject({
     actorId: 'admin', targetIds: ['follow'], action: 'permission.grant',
     before: { status: 'active', role: 'follow', permissionGrants: [] },
     after: { status: 'active', role: 'follow', permissionGrants: ['backup'] },
     outcome: 'success',
   });
-  expect(result.events[1]).toMatchObject({
+  expect(result.events[2]).toMatchObject({
     actorId: 'admin', action: 'user.restore', targetIds: ['follow'],
     before: { status: 'inactive', role: 'follow' },
     after: { status: 'active', role: 'follow' },
     outcome: 'success',
   });
-  expect(result.events[2]).toMatchObject({
+  expect(result.events[3]).toMatchObject({
     actorId: 'admin', action: 'user.deactivate', targetIds: ['follow'],
     before: { status: 'active', role: 'follow' },
     after: { status: 'inactive', role: 'follow' },
