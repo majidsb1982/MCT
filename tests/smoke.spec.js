@@ -2131,3 +2131,26 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
 });
+
+
+test('modal preserves the legacy overlay element contract while exposing its panel', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dialog = modal('<button type="button">آزمایش</button>');
+    const value = {
+      isOverlayElement: dialog instanceof HTMLElement,
+      overlayIsSelf: dialog.overlay === dialog,
+      panelIsElement: dialog.panel instanceof HTMLElement,
+      panelBelongsToOverlay: dialog.panel?.parentElement === dialog,
+    };
+    closeModal(dialog.overlay || dialog);
+    return value;
+  });
+  expect(result).toEqual({
+    isOverlayElement: true,
+    overlayIsSelf: true,
+    panelIsElement: true,
+    panelBelongsToOverlay: true,
+  });
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
