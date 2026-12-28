@@ -14,7 +14,7 @@
  * Tested: Unit tests in tests/unit/store.test.js
  */
 
-import { today, toKey, fromKey } from './calendar.js?v=132';
+import { today, toKey, fromKey } from './calendar.js?v=137';
 
 /*
  * Storage key constants
