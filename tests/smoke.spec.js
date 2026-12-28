@@ -2154,3 +2154,59 @@ test('report panel opens and closes through the modal wrapper without runtime er
   await page.locator('#reportPanelClose').click();
   await expect(page.locator('.modal-overlay')).toHaveCount(0);
 });
+
+
+test('member help modal uses its panel and closes the overlay', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => showMembersHelp());
+  await expect(page.locator('.modal-overlay .members-help')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+  await page.locator('#membersHelpDone').click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
+
+test('member editor opens and cancels without a modal runtime error', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => {
+    const d = Store.get();
+    d.members = [{ id: 'modal-member', name: 'عضو آزمایشی', phones: [], roles: [], group: 'عمومی' }];
+    localStorage.setItem('mct:data', JSON.stringify(d));
+  });
+  await page.reload();
+  await page.evaluate(() => memberForm('modal-member'));
+  await expect(page.locator('#fSave')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+  await page.locator('#fCancel').click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
+
+test('homework editor cancel closes the complete modal overlay', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => {
+    const d = Store.get();
+    d.homework = [{ id: 'modal-homework', text: 'متن آزمایشی' }];
+    localStorage.setItem('mct:data', JSON.stringify(d));
+    hwEdit('modal-homework');
+  });
+  await expect(page.locator('#heT')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+  await page.locator('#heCl').click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
+
+test('extra-session editor cancel closes the complete modal overlay', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => addExtra());
+  await expect(page.locator('#exD')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+  await page.locator('#exCl').click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
