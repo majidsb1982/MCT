@@ -2210,3 +2210,26 @@ test('extra-session editor cancel closes the complete modal overlay', async ({ p
   await page.locator('#exCl').click();
   await expect(page.locator('.modal-overlay')).toHaveCount(0);
 });
+
+
+test('modal preserves the legacy overlay element contract and exposes its panel', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dialog = modal('<button type="button">آزمایش</button>');
+    const value = {
+      isOverlayElement: dialog instanceof HTMLElement,
+      overlayIsSelf: dialog.overlay === dialog,
+      panelIsElement: dialog.panel instanceof HTMLElement,
+      panelBelongsToOverlay: dialog.panel?.parentElement === dialog,
+    };
+    closeModal(dialog.overlay || dialog);
+    return value;
+  });
+  expect(result).toEqual({
+    isOverlayElement: true,
+    overlayIsSelf: true,
+    panelIsElement: true,
+    panelBelongsToOverlay: true,
+  });
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+});
