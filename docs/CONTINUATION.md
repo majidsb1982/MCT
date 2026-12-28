@@ -911,3 +911,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #137 CI آغاز شد: Unit `52231436495`، Browser `52231436488`، Lint `52231436506` و Validate `52231436528` در آخرین مشاهده queued بودند.
 - بررسی مجدد کد PR #137 تأیید کرد همهٔ query versionها در `js/core.js`, `js/modules/store.js`, `index.html` و `sw.js` اکنون v137 هستند؛ نتیجهٔ تست خودکار هنوز باید تأیید شود.
 - تست‌های موبایل #120/#122 در حال حاضر fixtureهای DOM را برای سنجش CSS و overflow می‌سازند؛ آن‌ها به‌تنهایی جای تأیید end-to-end صفحهٔ واقعی audit در Browser suite را نمی‌گیرند.
+
+
+- PR #138: https://github.com/majidsb1982/MCT/pull/138 ؛ test-only commit `746fc50f8121dba108bc45e8564c03cb627c1f68`. تست جدید به‌جای fixture ساختگی، صفحهٔ واقعی Settings > People و کارت ممیزی مدیر را با دادهٔ آزمایشی بررسی می‌کند؛ اندازه‌های 320/360/390/412 و نبود overflow را می‌سنجد. هنوز workflow run برای head آن قابل مشاهده نبود.
+- PR #137: Validate run `52231436528` موفق؛ Unit `52231436495` queued، Lint `52231436506` و Browser `52231436488` در حال اجرا هستند.
