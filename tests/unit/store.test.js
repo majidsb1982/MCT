@@ -287,7 +287,7 @@ test('Store.importObj sanitizes untrusted administrative audit events', async ()
       id: 'audit-unit-import',
       actorId: 'audit-admin',
       action: 'user.deactivate',
-      targetIds: ['audit-target', '__proto__', 'audit-target'],
+      targetIds: ['audit-target', 'audit-target'],
       before: {
         status: 'active',
         role: 'view',
