@@ -915,3 +915,7 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 
 - PR #138: https://github.com/majidsb1982/MCT/pull/138 ؛ test-only commit `746fc50f8121dba108bc45e8564c03cb627c1f68`. تست جدید به‌جای fixture ساختگی، صفحهٔ واقعی Settings > People و کارت ممیزی مدیر را با دادهٔ آزمایشی بررسی می‌کند؛ اندازه‌های 320/360/390/412 و نبود overflow را می‌سنجد. هنوز workflow run برای head آن قابل مشاهده نبود.
 - PR #137: Validate run `52231436528` موفق؛ Unit `52231436495` queued، Lint `52231436506` و Browser `52231436488` در حال اجرا هستند.
+
+
+- TDD RED برای PR #136 تأیید شد: Unit run `52231409965` / job `161519871121` با 72 تست موفق و یک شکست مشخص متوقف شد؛ assertion دقیق `asset cache versions diverged: 137, 132` در `tests/unit/cache-version.test.js:25`. این همان اختلاف نسخهٔ داخلی v132 با HTML/Service Worker v137 است؛ شکست ناشی از تست جدید و علت آن مشخص است.
+- PR #137 کوچک‌ترین اصلاح را اعمال کرده و workflowهای جدیدش در حال اجرا هستند؛ تا سبز شدن Unit و Browser، اصلاح نهایی تأییدشده محسوب نمی‌شود.
