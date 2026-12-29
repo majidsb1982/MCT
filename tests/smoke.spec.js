@@ -2131,3 +2131,21 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
     card.fill === 'none' && card.stroke !== 'none'
   )).toBeTruthy();
 });
+
+
+test('core member and user workflows expose required shared runtime helpers', async ({ page }) => {
+  await page.goto('/');
+  const helpers = await page.evaluate(() => ({
+    roles: typeof ROLES !== 'undefined' && Array.isArray(ROLES),
+    datePick: typeof datePick === 'function',
+    statuses: typeof STK !== 'undefined' && Array.isArray(STK),
+    randomSalt: typeof randSalt === 'function',
+  }));
+
+  expect(helpers).toEqual({
+    roles: true,
+    datePick: true,
+    statuses: true,
+    randomSalt: true,
+  });
+});
