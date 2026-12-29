@@ -2136,10 +2136,10 @@ test('home shortcut cards and SVG icons use a compact mobile grid', async ({ pag
 test('core member and user workflows expose required shared runtime helpers', async ({ page }) => {
   await page.goto('/');
   const helpers = await page.evaluate(() => ({
-    roles: Array.isArray(window.ROLES),
-    datePick: typeof window.datePick === 'function',
-    statuses: Array.isArray(window.STK),
-    randomSalt: typeof window.randSalt === 'function',
+    roles: typeof ROLES !== 'undefined' && Array.isArray(ROLES),
+    datePick: typeof datePick === 'function',
+    statuses: typeof STK !== 'undefined' && Array.isArray(STK),
+    randomSalt: typeof randSalt === 'function',
   }));
 
   expect(helpers).toEqual({
