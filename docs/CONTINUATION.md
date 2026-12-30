@@ -588,3 +588,30 @@ PIN و نقش‌های محلی فقط یک مانع کاربردی در هما�
 - PR #142 workflowها: Push Unit `52470959828` queued، Push Browser `52470959777` pending، Push Lint `52470959727` in progress؛ PR-event Browser `52470969002` در حال اجرای Playwright، Unit `52470968843` و Lint `52470969015` و Validate `52470968857` queued. تا دریافت خروجی تست، هیچ اصلاح تولیدی برای این چهار global انجام نمی‌شود.
 - مرحلهٔ بعد پس از مشاهدهٔ نتیجهٔ RED: ریشهٔ هر global در ترتیب بارگذاری ES modules/classic scripts بررسی شود؛ کمترین adapter یا import لازم در commit جداگانه و PR follow-up اعمال شود. از حدس‌زدن پیاده‌سازی یا تعریف stub بی‌رفتار خودداری شود.
 - هیچ تغییری روی main، دادهٔ واقعی کاربران یا تست‌های موجود انجام نشده؛ هیچ PR ادغام نشده است.
+
+
+### بررسی مستقل CI و PRها — 2026-12-30 (08:53 UTC)
+
+#### PR #142 و تست قراردادهای runtime
+- PR #142 همچنان open و draft است؛ head `a9ecc409dac01d5ac593309f82e1447a662c82fa`، base branch `fix/audit-and-mobile-cache-release-2026-12-28` با base SHA `3664d150caeb7ec488f44fef5a924af89cb09307`، mergeable=true.
+- تست رفتاری در `tests/smoke.spec.js` بررسی می‌کند که globalهای `ROLES`, `datePick`, `STK`, `randSalt` موجود و دارای نوع مورد انتظار باشند. در بازبینی ایستا روی branch #142، هیچ تعریف/اعلان متناظر برای این چهار نام در `js/app.js`, `js/pages.js`, `js/features.js`, `js/modules/ui.js`, `js/core.js`, `js/modules/store.js` یا `js/modules/schedule.js` پیدا نشد؛ این قرینهٔ کد است، اما تا اجرای assertion مرورگر شکست را نتیجهٔ RED ثبت نکن.
+- Push Unit run `52471091019` موفق؛ شامل اجرای unit tests و production build. Push Lint run `52471091015` موفق. PR Validate run `52471094505` موفق. Browser run `52471091018` در اولین تلاش cancelled شد؛ artifact `mct-playwright-report` با ID `18127123199` ذخیره شده است.
+- job مرورگر `162336517594` با درخواست rerun موفق دوباره اجرا شد. آخرین مشاهده: run `52471091018` in_progress، job `163119540389` هنوز در مرحلهٔ نصب Playwright؛ اجرای تست‌ها هنوز آغاز نشده است. هیچ RED/green برای تست چهار global اعلام نمی‌شود تا نتیجهٔ assertion موجود باشد.
+- بازبینی فایل‌ها نشان داد مصرف‌کنندگان فعلی به `STK` و `datePick` در صفحات، `ROLES` در فرم کاربر و `randSalt` در ارتقای PIN وابسته‌اند. تعریف placeholder یا stub بدون تطبیق رفتارهای موجود مجاز نیست؛ پس از شکست قابل مشاهده، کوچک‌ترین adapter واقعی با تست جداگانه اضافه شود.
+
+#### PRهای قبلی مرتبط و gateها
+- PR #141 head `aed08b597dcf9f421d7589a0422f2ad69a61b0e9`: Unit `52245522499`, Lint `52245522332`, Validate `52245522463` موفق؛ Browser `52245522415` cancelled. PR همچنان open و mergeable=true.
+- PR #139 head `3664d150caeb7ec488f44fef5a924af89cb09307`: Validate `52231814650` موفق؛ Browser rerun `52245382097` cancelled. نتیجهٔ کامل desktop/mobile وجود ندارد.
+- PR #115 head `e7ba192c51228fee6550112956581db452aa6e29`: Validate `50594695517` موفق؛ Browser `50594695669` cancelled. PR #114 test base Validate `50593209329` موفق. این دو PR به‌صورت stacked هستند و هنوز gate کامل مرورگر تأیید نشده.
+- PR #119 head `9218d730613ce0dbee696c2d80ffb7e92c03fa1b`: Unit `50612198867`, Lint `50612198911`, Validate `50612198961` موفق؛ Browser `50612198945` cancelled.
+- PR #120 head `b6ab781d72104c3d0d12bb193703e46f44a09be3`: Unit `50645887386`, Lint `50645887403`, Validate `50645887420` موفق؛ Browser `50645887385` cancelled.
+- PR #122 head `a3c9d9cf82ef5b8fdfb9b02ebf81ff10721f70da`: Unit `51002179256`, Lint `51002179008`, Validate `51002179168` موفق؛ Browser `51002179150` cancelled.
+- PR #142/#141/#139/#115/#119/#120/#122 همگی open هستند؛ هیچ‌کدام در این اجرا merge نشده‌اند. برای #142، #141 و #139 mergeability=true گزارش شده است؛ این وضعیت جایگزین gateهای لازم نیست.
+
+#### تصمیم و گام بعد
+1. اجرای rerun مرورگر #142 را تا نتیجهٔ نهایی پیگیری کن؛ اگر تست قرارداد helperها fail شد، پیام/selector دقیق را ثبت کن.
+2. سپس شاخهٔ مستقل implementation را از head تستی بساز؛ تعریف‌های واقعی role/status/date picker و salt را از قراردادهای مصرف‌کننده استخراج کن و فقط کمترین اصلاح را اعمال کن.
+3. اجرای Unit، Lint، Validate و full Browser را برای head جدید بررسی کن؛ به‌علت لغوهای مکرر Browser هیچ نسخه‌ای را کامل تأییدشده اعلام نکن.
+4. زنجیرهٔ bulk/audit (#114/#115/#119/#120/#122) را مستقل از runtime helper دنبال کن؛ PRهای stacked را بدون بازبینی base و full Browser ادغام نکن.
+
+هیچ تغییری روی `main` یا دادهٔ واقعی کاربران انجام نشده؛ هیچ تستی حذف یا تضعیف نشده و هیچ PR ادغام نشده است.
