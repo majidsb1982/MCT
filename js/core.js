@@ -208,6 +208,14 @@ async function internalLoad() {
     data.tasks = data.tasks || [];
     data.v = 25;
   }
+  if (data.v < 26) {
+    (data.users || []).forEach(user => {
+      if (user.status == null) user.status = 'active';
+      if (user.deactivatedAt === undefined) user.deactivatedAt = null;
+      if (user.deactivatedBy === undefined) user.deactivatedBy = null;
+    });
+    data.v = 26;
+  }
   data.settings = Object.assign({}, StoreModule.DEF.settings, data.settings || {});
   data.groups = data.groups || ['عمومی'];
 }
