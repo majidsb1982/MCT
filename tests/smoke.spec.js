@@ -1444,17 +1444,21 @@ test('storage card shows real browser quota via Storage Quota API', async ({ pag
   await expect(page.locator('#storBody')).toContainText('فضای واقعی مصرفی', { timeout: 7000 });
 });
 
-test('service worker activates with reminder handlers and cache v130', async ({ page }) => {
+test('service worker activates with reminder handlers and cache v137', async ({ page }) => {
   await page.goto('/');
   const info = await page.evaluate(async () => {
     try {
       const reg = await navigator.serviceWorker.ready;
-      return reg.active ? reg.active.state : 'none';
+      return {
+        state: reg.active ? reg.active.state : 'none',
+        cacheNames: await caches.keys()
+      };
     } catch (e) {
-      return 'err:' + e.message;
+      return { state: 'err', cacheNames: [] };
     }
   });
-  expect(['activated', 'activating', 'installing']).toContain(info);
+  expect(['activated', 'activating', 'installing']).toContain(info.state);
+  expect(info.cacheNames).toContain('mct-v137');
 });
 
 test('no Content-Security-Policy violations on load', async ({ page }) => {
@@ -2063,4 +2067,67 @@ test('focus mode setting rolls back and reports failure when async persistence f
   expect(result.focusMode).toBe(false);
   expect(result.bodyEnabled).toBe(false);
   expect(result.toast).toContain('ذخیره');
+});
+
+
+test('mobile navigation never renders missing icon values as text', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const nav = page.locator('#nav');
+  await expect(nav.locator('button')).toHaveCount(5);
+  await expect(nav).not.toContainText('undefined');
+  await expect(nav.locator('button span')).toHaveCount(5);
+  const navMetrics = await nav.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const buttons = [...el.querySelectorAll('button')];
+    return {
+      width: rect.width,
+      buttons: buttons.map(button => {
+        const icon = button.querySelector('svg');
+        const iconRect = icon?.getBoundingClientRect();
+        return {
+          hasIcon: !!icon,
+          iconWidth: iconRect?.width || 0,
+          iconHeight: iconRect?.height || 0,
+          label: button.querySelector('span')?.textContent?.trim() || ''
+        };
+      })
+    };
+  });
+  expect(navMetrics.buttons.every(item => item.hasIcon && item.iconWidth <= 28 && item.iconHeight <= 28 && item.label)).toBeTruthy();
+});
+
+test('home shortcut cards and SVG icons use a compact mobile grid', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const metrics = await page.locator('#app .home-shortcut-grid').evaluate(grid => {
+    const gridRect = grid.getBoundingClientRect();
+    const cards = [...grid.querySelectorAll('.home-shortcut')];
+    return {
+      gridWidth: gridRect.width,
+      scrollWidth: grid.scrollWidth,
+      cards: cards.map(card => {
+        const rect = card.getBoundingClientRect();
+        const icon = card.querySelector('.home-shortcut-icon svg');
+        const iconRect = icon?.getBoundingClientRect();
+        const style = icon ? getComputedStyle(icon) : null;
+        return {
+          className: card.className,
+          width: rect.width,
+          height: rect.height,
+          iconWidth: iconRect?.width || 0,
+          iconHeight: iconRect?.height || 0,
+          fill: style?.fill || '',
+          stroke: style?.stroke || ''
+        };
+      })
+    };
+  });
+  expect(metrics.cards).toHaveLength(5);
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.gridWidth + 1);
+  expect(metrics.cards.every(card =>
+    card.width > 0 && card.width <= (card.className.includes('schedule') ? metrics.gridWidth : 180) && card.height <= 190 &&
+    card.iconWidth <= 40 && card.iconHeight <= 40 &&
+    card.fill === 'none' && card.stroke !== 'none'
+  )).toBeTruthy();
 });
